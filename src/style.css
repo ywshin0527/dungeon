@@ -73,3 +73,5 @@ select{font:16px "IBM Plex Sans KR",sans-serif;background:#2a1e18;color:var(--in
 .ic em{position:absolute;left:4px;top:4px;width:9px;height:9px;border-radius:50%;box-shadow:0 0 6px #000}.ic{position:relative}
 .gr{max-height:min(56vh,480px);overflow-y:auto;align-content:start}
 .inv.cx{grid-template-columns:1fr minmax(250px,320px)}.cx table{width:100%;border-spacing:4px}.cx th{font-size:14px;white-space:nowrap;padding:2px 4px}.cx td{padding:0}.cx td button{width:100%;height:46px;padding:0;display:grid;place-items:center;background:#0e0a09;border:1px solid var(--ln)}.cx td button.sel{border-color:#ffd98a}.cx td svg{width:28px;height:28px}.cx .un{color:#4a3f36!important}
+.wi svg{color:var(--w)}.cx>section{max-height:min(70vh,640px);overflow-y:auto}.cx td button{height:38px}.cx thead th{position:sticky;top:-1px;background:#17110f;z-index:1}
+.inv:not(.cx) .dt{max-height:calc(94vh - 70px);overflow-y:auto}.inv:not(.cx) .wi{max-height:max(130px,calc(94vh - 515px));overflow-y:auto}

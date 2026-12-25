@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { clip } from './rig.js';
 import { audio } from './audio.js';
 import { rockGeo } from './monsters.js';
+import { ULTS2 } from './weapons2.js';
 import { rand, clamp, lerp, TAU } from './util.js';
 
 const HP = Math.PI / 2, dx = Math.sin, dz = Math.cos;
@@ -70,6 +71,7 @@ export const ULTS = {
 };
 
 // Game에 섞어 넣는 필살기 공통 기능
+Object.assign(ULTS, ULTS2);
 export const ultMixin = {
   gainUlt(v) { const p = this.p; if (p.state === 'ult' || p.ultLock > 0 || p.dead) return; const o = p.ult; p.ult = Math.min(100, p.ult + v); if (o < 100 && p.ult >= 100) { audio.play('level'); this.ui.toast('필살기 준비 완료! C 키를 누르세요', p.wd.css); this.fx.decal(1, p.x, p.z, 2.6, 0.6, p.wd.color); } },
   startUlt() {
@@ -86,9 +88,12 @@ export const ultMixin = {
   addFall(o) { const m = new THREE.Mesh(o.geo, this.mats.prop); m.scale.setScalar(o.scale ?? 1); m.castShadow = true; m.rotation.order = 'YXZ'; m.rotation.set(...(o.rot ?? [0, 0, 0])); m.visible = false; this.scene.add(m); this.falls.push({ ...o, m, t: 0 }); },
   updateFalls(dt) {
     for (let i = this.falls.length - 1; i >= 0; i--) { const f = this.falls[i], m = f.m; f.t += dt; const k = Math.min(1, f.t / f.T), a = f.t - f.T; m.visible = true;
-      if (f.move) f.move(m, f.t); else if (f.x0 != null) { m.position.set(lerp(f.x0, f.x, k), lerp(f.y0, f.y1, k) + Math.sin(k * Math.PI) * 2.6, lerp(f.z0, f.z, k)); if (k < 1) { m.rotation.x += dt * 7; m.rotation.z += dt * 4; } } else m.position.set(f.x, lerp(f.y0, f.y1, k * k) - Math.max(0, a - f.stay * 0.6) * (f.scale ?? 1) * 2.2, f.z);
+      if (f.move) f.move(m, f.t, dt); else if (f.x0 != null) { m.position.set(lerp(f.x0, f.x, k), lerp(f.y0, f.y1, k) + Math.sin(k * Math.PI) * 2.6, lerp(f.z0, f.z, k)); if (k < 1) { m.rotation.x += dt * 7; m.rotation.z += dt * 4; } } else m.position.set(f.x, lerp(f.y0, f.y1, k * k) - Math.max(0, a - f.stay * 0.6) * (f.scale ?? 1) * 2.2, f.z);
       if (f.swing) m.rotation.x = f.swing * (1 - k ** 3.2); if (k < 1 && f.c && !f.move) this.fx.burst(m.position.x, m.position.y, m.position.z, 1, f.c, { speed: 1, life: 0.4, size: 0.25, g: 0 }); if (k >= 1 && !f.done) { f.done = true; f.land?.(); } if (a > f.stay) { m.removeFromParent(); this.falls.splice(i, 1); } }
   },
+  // 정면 직선(길이 R, 반폭 w)
+  laneHit(R, w, m, po) { const p = this.p, c = p.wd.color, sx = dx(p.yaw), sz = dz(p.yaw); let L = 1; while (L < R && !this.d.solid(Math.floor((p.x + sx * L) / 2), Math.floor((p.z + sz * L) / 2))) L += 0.5; this.fx.bolt(p.x + sx, 1.25, p.z + sz, p.x + sx * L, 1.2, p.z + sz * L, c, 0.42); for (const e of this.enemies) { const ex = e.x - p.x, ez = e.z - p.z, a = ex * sx + ez * sz; if (e.hp > 0 && a > -0.3 && a < L + 0.5 && Math.abs(ex * sz - ez * sx) < w + e.r) this.damage(e, m, po, p.yaw, false); } this.boomLight(p.x + sx * 3, 1.4, p.z + sz * 3, c, 45); },
+  lashFx(R, o) { const p = this.p, c = p.wd.color; let x = p.x, z = p.z, y = 1.3; for (let i = 1; i <= 3; i++) { const t = i / 3, a = p.yaw + o + Math.sin(t * 5 + o * 4) * 0.22, X = p.x + dx(a) * R * t, Z = p.z + dz(a) * R * t, Y = 1.3 + Math.sin(t * 3) * 0.5 - t * 0.4; this.fx.bolt(x, y, z, X, Y, Z, c, 0.09); x = X; y = Y; z = Z; } },
   // 플레이어 능력치와 무관한 피해 (폭사체 폭발)
   raw(e, v) { if (e.hp <= 0 || e.invul) return; e.hp -= v; e.hit = 1; e.showT = 4; this.ui.dmg(e.x, (e.def.h ?? 1.15) + 0.7, e.z, v); if (e.state === 'idle') this.wake(e); if (e.hp <= 0) this.kill(e, e.yaw + Math.PI); },
 };

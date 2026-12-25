@@ -6,7 +6,7 @@ export const RARITY = [
   { name: '일반', color: '#b9b3a8' }, { name: '고급', color: '#6fbf5e' }, { name: '희귀', color: '#5b9cf0' }, { name: '영웅', color: '#b77bf2' }, { name: '전설', color: '#ff9a3c' }];
 export const SLOTS = { weapon: '무기', helm: '투구', armor: '갑옷', ring: '반지' };
 const NAMES = {
-  weapon: { sword: ['장검', '기사검', '불씨검', '심판의 검'], axe: ['전투 도끼', '처형 도끼', '용뼈 도끼', '파멸 도끼'], great: ['대검', '참마검', '거인의 대검', '세계를 가른 검'], dual: ['쌍검', '송곳니 쌍검', '그림자 쌍검', '월식 쌍검'], spear: ['장창', '기병창', '뇌격창', '폭풍의 창'], hammer: ['전투 망치', '분쇄 망치', '산맥 망치', '천둥 망치'], scythe: ['낫'], staff: ['지팡이'], bow: ['사냥활'], fist: ['건틀릿'] },
+  weapon: { sword: ['장검', '기사검', '불씨검', '심판의 검'], axe: ['전투 도끼', '처형 도끼', '용뼈 도끼', '파멸 도끼'], great: ['대검', '참마검', '거인의 대검', '세계를 가른 검'], dual: ['쌍검', '송곳니 쌍검', '그림자 쌍검', '월식 쌍검'], spear: ['장창', '기병창', '뇌격창', '폭풍의 창'], hammer: ['전투 망치', '분쇄 망치', '산맥 망치', '천둥 망치'], scythe: ['낫'], staff: ['지팡이'], bow: ['사냥활'], fist: ['건틀릿'], rapier: ['레이피어'], katana: ['카타나'], mace: ['철퇴'], halberd: ['미늘창'], whip: ['채찍'], crossbow: ['석궁'], tome: ['마도서'], chakram: ['차크람'], saw: ['톱날검'], shield: ['방패검'] },
   helm: ['철 투구', '감시자 투구', '망령 투구', '왕의 투구'], armor: ['사슬 갑옷', '판금 갑옷', '흑철 갑옷', '심연 갑옷'], ring: ['구리 반지', '은 반지', '핏빛 반지', '별빛 반지'] };
 const PRE = ['낡은', '단단한', '빛나는', '저주받은', '불멸의'];
 export const AFFIX = { crit: ['치명타 확률', '%', 3, 7], cdmg: ['치명타 피해', '%', 12, 28], aspd: ['공격 속도', '%', 3, 8], leech: ['흡혈', '%', 1, 2.5], hp: ['최대 체력', '', 10, 24], dr: ['방어력', '', 3, 7], cdr: ['기술 가속', '%', 4, 9], gold: ['골드 획득', '%', 8, 20] };
@@ -34,6 +34,6 @@ export function enhance(it, wallet, roll = Math.random() * 100) {
   if (roll < c.rate) { it.plus++; it.pity = 0; return 'ok'; } it.pity++; if (c.drop) { it.plus--; return 'drop'; } return 'fail';
 }
 export const salvage = (it) => ({ stones: 1 + it.rarity + Math.floor(it.plus / 2), gold: Math.round(8 * (1 + it.rarity) * (1 + it.lv * 0.3)) });
-export const INV_MAX = 60;
+export const INV_MAX = 100;
 export const boxCost = (floor) => Math.round(90 * 1.28 ** (floor - 1)); // 무기 상자: 고급 이상 속성 무기 하나
 export const openBox = (floor) => makeItem(floor, Math.max(1, rollRarity(floor, 1)), 'weapon');
