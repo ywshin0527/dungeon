@@ -32,7 +32,7 @@ export class UI {
   found(name, n) { this.log(`몬스터 도감 ${n}/${FOE_LIST.length + BOSS_LIST.length}: <b>${esc(name)}</b>`); }
   boss(e) { this.bossE = e; $('bossb').hidden = !e; if (e) { $('bossb').firstElementChild.textContent = e.name; this.blag = 1; } }
   proj(cam, x, y, z) { V.set(x, y, z).project(cam); return V.z < 1 && V.z > -1 ? [(V.x * 0.5 + 0.5) * innerWidth, (-V.y * 0.5 + 0.5) * innerHeight] : null; }
-  update(g, dt) {
+  update(g, dt) { const xh = !g.sl || !!g.lock; if (xh !== this.xh) $('xh').hidden = this.xh = xh;
     const p = g.p, s = g.save, f = this.f, cam = g.camera; const h = Math.max(0, p.hp / p.s.hp); this.lag = h > this.lag ? h : damp(this.lag, h, 4, dt);
     f.hp.style.transform = `scaleX(${h.toFixed(4)})`; f.lag.style.transform = `scaleX(${this.lag.toFixed(4)})`; f.st.style.transform = `scaleX(${(Math.max(0, p.st) / 100).toFixed(3)})`; f.xp.style.transform = `scaleX(${(s.xp / xpNeed(s.lvl)).toFixed(3)})`; this.set(f.ht, 'hp', `${Math.ceil(p.hp)} / ${p.s.hp}`); this.set(f.lv, 'lv', s.lvl); this.set($('gold'), 'g', s.gold.toLocaleString()); this.set($('stone'), 's', s.stones);
     if (this.kind !== p.wd) { this.kind = p.wd; for (const k of ['q', 'r', 'c']) { const e = $('sk-' + k), S = k === 'c' ? p.wd.ult : p.wd[k]; e.querySelector('svg').style.color = p.wd.css; e.querySelector('use').setAttribute('href', '#i-' + (S.icon ?? S.id)); e.querySelector('span').textContent = S.name; } }
