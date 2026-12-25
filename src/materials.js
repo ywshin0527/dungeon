@@ -1,6 +1,7 @@
 // MeshStandardMaterial에 '구운 횃불 조명'과 절차적 표면을 더한 재질들.
 // 횃불이 몇 개든 텍스처 2장만 읽으므로 비용이 일정하고, 조명이 켜졌다 꺼지는 팝핑도 없다.
 import * as THREE from 'three';
+import { LITE, liteMat } from './lite.js';
 
 const blank = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); blank.needsUpdate = true;
 export const G = {
@@ -35,6 +36,7 @@ const FOG = /* glsl */`
 // kind: floor | wall | stone | prop | char | cloth
 export function makeMat(kind, opts = {}) {
   const local = { uHit: { value: 0 }, uDis: { value: 0 }, uGlow: { value: new THREE.Color(0, 0, 0) }, ...(kind === 'char' ? { uHue: { value: new THREE.Matrix3() } } : {}) };
+  if (LITE.on) return liteMat(kind, opts, G, T, local);
   const m = new THREE.MeshStandardMaterial({ vertexColors: kind !== 'cloth', roughness: 0.8, metalness: 0, ...(kind === 'char' ? { side: THREE.DoubleSide, envMap: ENV.map, envMapIntensity: 1.05 } : {}), ...opts });
   const tex = T[kind];
   const pbr = kind === 'prop' || kind === 'char';

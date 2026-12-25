@@ -12,6 +12,7 @@ import { golemModel, wraithModel, SpiderRig, rockGeo } from './monsters.js';
 import { SKILLS2 } from './weapons2.js';
 import { SKILLS3 } from './arsenal.js';
 import { BEASTS, beastModel, beastAct } from './beasts.js';
+import { LITE } from './lite.js';
 import { species, roster, dress as wearAcc, BASE_WK } from './species.js';
 import { bossList, bossOf, bossRig } from './bosses.js';
 import { ultMixin } from './ults.js';
@@ -100,23 +101,25 @@ export class Game {
     p.rig.style = { stance: 0.3, guard: wd.guard }; this.scene.add(p.rig.root); if (pos) p.rig.root.position.copy(pos); const W = this.weapon(w?.kind ?? 'sword', gl, Math.min(5, (w?.plus ?? 0) * 0.35), w?.el); p.chain = 0; p.wep = this.addWeapon(p.rig, W, wd.hand === 'L' ? 'haL' : 'haR'); p.wep2 = p.trail2 = null; if (w?.kind === 'dual' || wd.hand === 'B') { p.wep2 = this.addWeapon(p.rig, W, 'haL'); p.trail2 = this.fx.trail(gl); } if (wd.hand === 'S') p.wep2 = this.addWeapon(p.rig, this.weapon('buckler', gl, 0, w?.el), 'haL'); p.combo = 0; p.bf = null; p.cape = new Cape(this.scene, 0x7c1212); p.trail = this.fx.trail(gl);
   }
   // ── 층 불러오기 ────────────────────────────
-  load(floor) {
+  load(floor) { for (const _ of this.loadSteps(floor)); }
+  // 몬스터를 하나 만들 때마다 멈춰, 불러오는 동안 화면이 얼지 않게 한다. 진행률(0~1)을 내놓는다
+  *loadSteps(floor) {
     this.clear(); const d = (this.d = buildDungeon(floor, this.mats)); this.floor = floor; this.scene.add(d.group); G.uLM.value = d.lm; G.uLD.value = d.ld; G.uWorld.value = N * TILE; G.uFogC.value.set(d.theme.fog); this.fx.setLevel(d); this.sun?.color.set(d.theme.sun);
-    this.seen = new Uint8Array(N * N); this.flow = new Int16Array(N * N).fill(-1); this.flowT = -1; this.barrier = null; this.boss = null; this.bossDead = false; this.portal = null; this.kills = 0;
+    this.seen = new Uint8Array(N * N); this.flow = new Int16Array(N * N).fill(-1); this.flowT = -1; this.barrier = null; this.boss = null; this.bossDead = false; this.portal = null; this.kills = 0; yield 0.1;
     const p = this.p, s = d.start; Object.assign(p, { x: s.wx, z: s.wz + 3, yaw: Math.PI, vx: 0, vz: 0, state: 'free', dead: false, st: 100, hp: p.s.hp, inv: 0, cdQ: 0, cdR: 0, y: 0, rageT: 0, counterT: 0, thrown: false, webT: 0, ulti: null, ultLock: 0, banT: 0, aegisT: 0, bf: null, block: 0, gbT: 0, deathT: 0 }); p.wep.visible = true; const b = s.links[0]; p.yaw = Math.atan2(b.wx - p.x, b.wz - p.z); this.cam.yaw = p.yaw; this.cam.pitch = 0.18; p.cape.first = true; p.rig.tumble(0); p.rig.stop(); this.lock = null;
     d.colliders.push(...[]);
     for (const it of d.interact) if (it.type === 'chest') { const g = new THREE.Group(), base = new THREE.Mesh(this.chest.base, this.mats.prop), lid = new THREE.Mesh(this.chest.lid, this.mats.prop); lid.position.set(0, 0.48, -0.32); base.castShadow = lid.castShadow = true; g.add(base, lid); g.position.set(it.x, it.rare ? 0.1 : 0, it.z); g.rotation.y = it.ry; d.group.add(g); it.lid = lid; it.g = g; }
     d.interact.push({ type: 'anvil', x: s.wx - 3.4, z: s.wz, r: 2.2, label: '모루에서 장비 강화하기', keep: true });
     // 종류별 주머니에서 꺼내 한 층에 모든 몬스터가 고루 나온다
-    this.mimic = false; const bags = {}, draw = (k, src) => { if (!bags[k]?.length) bags[k] = src.map((v) => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map((v) => v[1]); return bags[k].pop(); }, early = ['skel', 'skel', 'ghoul', 'archer', 'spider', 'bloat', 'gob', 'gob', 'bat', 'slime', 'hound', 'gobbom'], late = ['skel', 'guard', 'wraith', 'spider', 'ghoul', 'archer', 'bloat', 'cultist', 'gob', 'gobbom', 'hound', 'bat', 'slime', 'imp', 'eye', 'scorp', 'mage', 'berserk', 'assassin', 'shaman', 'worm'], elites = ['knight', 'golem', 'mino', 'treant', 'frost', 'garg'], R0 = roster(FOES, floor, this.save.bk); early.push(...R0.common, ...R0.common.slice(0, 6)); late.push(...R0.common, ...R0.common); elites.push(...R0.elite); const mimic = () => (R0.mimic && Math.random() < 0.6 ? R0.mimic : 'mimic');
+    this.mimic = false; const bags = {}, draw = (k, src) => { if (!bags[k]?.length) bags[k] = src.map((v) => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map((v) => v[1]); return bags[k].pop(); }, early = ['skel', 'skel', 'ghoul', 'archer', 'spider', 'bloat', 'gob', 'gob', 'bat', 'slime', 'hound', 'gobbom'], late = ['skel', 'guard', 'wraith', 'spider', 'ghoul', 'archer', 'bloat', 'cultist', 'gob', 'gobbom', 'hound', 'bat', 'slime', 'imp', 'eye', 'scorp', 'mage', 'berserk', 'assassin', 'shaman', 'worm'], elites = ['knight', 'golem', 'mino', 'treant', 'frost', 'garg'], R0 = roster(FOES, floor, this.save.bk, LITE.on); early.push(...R0.common, ...R0.common.slice(0, 6)); late.push(...R0.common, ...R0.common); elites.push(...R0.elite); const mimic = () => (R0.mimic && Math.random() < 0.6 ? R0.mimic : 'mimic');
     for (const r of d.rooms) {
       if (r.type === 'boss' || r.type === 'start') continue; const n = r.type === 'treasure' ? 2 : r.type === 'shrine' ? 3 : 3 + Math.min(3, Math.floor(floor / 2)) + (r.w > 9 ? 1 : 0), hard = floor > 1 || r.depth >= 2;
       const list = r.type === 'treasure' ? [draw('elite', elites), 'guard', mimic()] : Array.from({ length: n }, () => draw(hard ? 'late' : 'early', hard ? late : early)); if (r.type === 'combat' && r.depth >= 2) list[0] = draw('elite', elites); if (r.type === 'combat' && !this.mimic && floor + r.depth > 3 && Math.random() < 0.35) { this.mimic = true; list.push(mimic()); }
-      for (const k of list) for (let t = 0; t < 40; t++) { const x = (r.x + rand(1, r.w - 1)) * TILE, z = (r.y + rand(1, r.h - 1)) * TILE; if (d.colliders.every((c) => Math.hypot(c.x - x, c.z - z) > c.r + 0.7) && this.enemies.every((e) => Math.hypot(e.x - x, e.z - z) > 1.4)) { this.spawn(k, x, z, r); break; } }
+      for (const k of list) for (let t = 0; t < 40; t++) { const x = (r.x + rand(1, r.w - 1)) * TILE, z = (r.y + rand(1, r.h - 1)) * TILE; if (d.colliders.every((c) => Math.hypot(c.x - x, c.z - z) > c.r + 0.7) && this.enemies.every((e) => Math.hypot(e.x - x, e.z - z) > 1.4)) { this.spawn(k, x, z, r); yield 0.1 + 0.75 * d.rooms.indexOf(r) / d.rooms.length; break; } }
     }
-    const be = this.spawn('boss', d.boss.wx, d.boss.wz - 6, d.boss); be.yaw = 0; this.ui.floor(floor, d.theme.name);
+    const be = this.spawn('boss', d.boss.wx, d.boss.wz - 6, d.boss); be.yaw = 0; this.ui.floor(floor, d.theme.name); yield 0.9;
     // 싸우는 도중에 불려 나오는 몬스터의 모형을 미리 만들어 끊김을 막는다
-    const call = new Set([...(be.def.adds ?? []), ...be.def.atks.map((q) => q.kind).filter(Boolean)]); for (const e of this.enemies) { for (const q of e.def.atks) if (q.kind) call.add(q.kind); if ((e.def.base ?? e.kind) === 'mage') call.add('skel'); if (e.def.split) call.add(e.def.split); } for (const k of call) { const n = this.enemies.length, w = this.spawn(k, d.boss.wx, d.boss.wz, d.boss); this.removeEnemy(w); this.enemies.length = n; }
+    const call = new Set([...(be.def.adds ?? []), ...be.def.atks.map((q) => q.kind).filter(Boolean)]); for (const e of this.enemies) { for (const q of e.def.atks) if (q.kind) call.add(q.kind); if ((e.def.base ?? e.kind) === 'mage') call.add('skel'); if (e.def.split) call.add(e.def.split); } for (const k of call) { const n = this.enemies.length, w = this.spawn(k, d.boss.wx, d.boss.wz, d.boss); this.removeEnemy(w); this.enemies.length = n; yield 0.95; }
   }
   clear() { for (const e of this.enemies) this.removeEnemy(e); this.enemies = []; for (const l of this.loot) l.m.removeFromParent(); this.loot = []; for (const s of this.shots) this.killShot(s); this.shots = []; this.hazards = []; for (const f of this.falls) f.m.removeFromParent(); this.falls = []; this.fx.clear(); if (this.d) { this.d.group.removeFromParent(); this.d.dispose(); this.d = null; } this.barrierMesh?.removeFromParent(); this.ui.boss(null); audio.boss = false; }
   spawn(kind, x, z, room, awake = false) {

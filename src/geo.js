@@ -1,6 +1,7 @@
 // 여러 부품을 재질 속성(정점 색 + 거칠기/금속/발광)과 함께 하나로 합치는 도구
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { LITE } from './lite.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 const C = new THREE.Color(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler();
@@ -13,14 +14,16 @@ export const P = {
   red: mat(0x6e0f10, 0.9), redDark: mat(0x3a0809, 0.9), black: mat(0x0c0b0c, 0.8), cloth: mat(0x2a2530, 0.95), wax: mat(0xc9b488, 0.6), ash: mat(0x2b2826, 0.95),
 };
 
-export const box = (w, h, d, r = 0) => (r ? new RoundedBoxGeometry(w, h, d, 1, r) : new THREE.BoxGeometry(w, h, d));
-export const ball = (r, w = 14, h = 10, ...a) => new THREE.SphereGeometry(r, w, h, ...a);
-export const cyl = (a, b, h, s = 14, open = false) => new THREE.CylinderGeometry(a, b, h, s, 1, open);
-export const cone = (r, h, s = 10) => new THREE.ConeGeometry(r, h, s);
+export const box = (w, h, d, r = 0) => (r && !LITE.on ? new RoundedBoxGeometry(w, h, d, 1, r) : new THREE.BoxGeometry(w, h, d));
+// 저사양 모드에서는 둥근 면을 적게 나눈다 (4면체 같은 각진 모양은 그대로)
+const lo = (n, m) => (LITE.on && n > m ? Math.max(m, Math.round(n * 0.62)) : n);
+export const ball = (r, w = 14, h = 10, ...a) => new THREE.SphereGeometry(r, lo(w, 6), lo(h, 4), ...a);
+export const cyl = (a, b, h, s = 14, open = false) => new THREE.CylinderGeometry(a, b, h, lo(s, 5), 1, open);
+export const cone = (r, h, s = 10) => new THREE.ConeGeometry(r, h, lo(s, 5));
 export const DET = { k: 1 }; // 모델 세밀도 배율
-const dt = (n, m) => Math.max(m, Math.round(n * DET.k));
-export const torus = (r, t, a = 7, b = 20, arc = Math.PI * 2) => new THREE.TorusGeometry(r, t, dt(a, 4), dt(b, 9), arc);
-export const lathe = (pts, s = 18) => new THREE.LatheGeometry(pts.map((p) => new THREE.Vector2(p[0], p[1])), s);
+const dt = (n, m) => Math.max(m, Math.round(n * DET.k * (LITE.on ? 0.6 : 1)));
+export const torus = (r, t, a = 7, b = 20, arc = Math.PI * 2) => new THREE.TorusGeometry(r, t, dt(a, LITE.on ? 3 : 4), dt(b, LITE.on ? 6 : 9), arc);
+export const lathe = (pts, s = 18) => new THREE.LatheGeometry(pts.map((p) => new THREE.Vector2(p[0], p[1])), lo(s, 6));
 // 위(y=0)에서 아래(y=-len)로 내려가는 팔다리용 캡슐
 export const limb = (r0, r1, len, s = 11) => {
   const p = []; for (let i = 0; i <= 3; i++) { const a = i / 3 * Math.PI / 2; p.push([Math.max(1e-4, Math.sin(a) * r1), -len - Math.cos(a) * r1 * 0.8]); }
@@ -48,7 +51,7 @@ export function surf(fn, nu, nv, c = [0, null, 0], off = 0) {
 // 몸을 감싸는 판. a=각도 범위(0=정면), y=위/아래, r=반지름 함수, pt=아래쪽 뾰족함, fl=세로 골
 export const wrapFn = ({ a, y, r, x = 1, z = 1, pt = 0, fl = 0, fn = 5, o = [0, 0, 0] }) => (u, v) => { const t = a[0] + (a[1] - a[0]) * u, s = u * 2 - 1, R = (typeof r === 'function' ? r(v, s) : r) * (1 + fl * Math.abs(Math.cos(s * fn * 1.57))); return [o[0] + Math.sin(t) * R * x, o[1] + y[0] + (y[1] - y[0]) * v - pt * (1 - Math.abs(s)) * v, o[2] + Math.cos(t) * R * z]; };
 // 판의 테두리를 따라 도는 말린 단
-export function rim(fn, r, seg = 40, rad = 5) { const p = [], K = 7; for (let i = 0; i < K; i++) p.push(fn(i / K, 0)); for (let i = 0; i < K; i++) p.push(fn(1, i / K)); for (let i = 0; i < K; i++) p.push(fn(1 - i / K, 1)); for (let i = 0; i < K; i++) p.push(fn(0, 1 - i / K)); return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p.map((q) => new THREE.Vector3(...q)), true, 'centripetal'), dt(seg, 24), r, dt(rad, 4), true); }
+export function rim(fn, r, seg = 40, rad = 5) { const p = [], K = 7; for (let i = 0; i < K; i++) p.push(fn(i / K, 0)); for (let i = 0; i < K; i++) p.push(fn(1, i / K)); for (let i = 0; i < K; i++) p.push(fn(1 - i / K, 1)); for (let i = 0; i < K; i++) p.push(fn(0, 1 - i / K)); return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p.map((q) => new THREE.Vector3(...q)), true, 'centripetal'), dt(seg, LITE.on ? 14 : 24), r, dt(rad, 4), true); }
 // 방향별 반지름으로 빚는 구(머리, 근육)
 export const sculpt = (fn, nu = 36, nv = 28, c = [0, 0, 0]) => surf((u, v) => { const a = u * 6.28318 + 3.14159, p = 0.02 + v * 3.1016, s = Math.sin(p), d = [Math.sin(a) * s, Math.cos(p), Math.cos(a) * s], q = fn(...d); return [c[0] + q[0], c[1] + q[1], c[2] + q[2]]; }, nu, nv, c);
 export const gs = (x, m, w) => Math.exp(-(((x - m) / w) ** 2));
@@ -75,10 +78,14 @@ export class Builder {
   }
   // 틈새 음영을 정점 색에 굽는다: 3cm 격자로 묶은 표면 조각이 얼마나 가리는지 합산
   occlude(rad = 0.17, k = 1.5) {
-    const cell = new Map(), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3();
-    for (const g of this.parts) { if (g.userData.emis) continue; const p = g.attributes.position, x = g.index.array; for (let i = 0; i < x.length; i += 3) { a.fromBufferAttribute(p, x[i]); b.fromBufferAttribute(p, x[i + 1]); c.fromBufferAttribute(p, x[i + 2]); const cx = (a.x + b.x + c.x) / 3, cy = (a.y + b.y + c.y) / 3, cz = (a.z + b.z + c.z) / 3; n.crossVectors(b.sub(a), c.sub(a)); const A = n.length() / 2; if (A < 1e-9) continue; const key = `${Math.round(cx / 0.032)},${Math.round(cy / 0.032)},${Math.round(cz / 0.032)}`; let q = cell.get(key); if (!q) cell.set(key, (q = [0, 0, 0, 0])); q[0] += cx * A; q[1] += cy * A; q[2] += cz * A; q[3] += A; } }
-    const S = [...cell.values()].map((q) => [q[0] / q[3], q[1] / q[3], q[2] / q[3], Math.min(q[3], 0.0016)]).sort((p, q) => p[1] - q[1]), ys = S.map((s) => s[1]);
-    for (const g of this.parts) { if (g.userData.emis) continue; const p = g.attributes.position, m = g.attributes.normal, col = g.attributes.color; for (let i = 0; i < p.count; i++) { const x = p.getX(i) + m.getX(i) * 0.012, y = p.getY(i) + m.getY(i) * 0.012, z = p.getZ(i) + m.getZ(i) * 0.012; let lo = 0, hi = ys.length; while (lo < hi) { const h = (lo + hi) >> 1; ys[h] < y - rad ? (lo = h + 1) : (hi = h); } let o = 0; for (let j = lo; j < S.length && ys[j] < y + rad; j++) { const s = S[j], dx = s[0] - x, dz = s[2] - z, dy = s[1] - y, d2 = dx * dx + dy * dy + dz * dz; if (d2 > rad * rad || d2 < 1e-6) continue; const d = Math.sqrt(d2), cs = (dx * m.getX(i) + dy * m.getY(i) + dz * m.getZ(i)) / d; if (cs > 0.12) o += cs * s[3] / (3.14 * d2 + s[3]) * (1 - d / rad); } const f = 0.24 + 0.76 * Math.exp(-o * k * 1.9); col.setXYZ(i, col.getX(i) * f, col.getY(i) * f, col.getZ(i) * f); } }
+    const cell = new Map(), H = (x, y, z) => ((x + 512) * 1024 + y + 512) * 1024 + z + 512, qx = 1 / 0.032;
+    for (const g of this.parts) { if (g.userData.emis) continue; const p = g.attributes.position.array, x = g.index.array; for (let i = 0; i < x.length; i += 3) {
+      const a = x[i] * 3, b = x[i + 1] * 3, c = x[i + 2] * 3, ax = p[a], ay = p[a + 1], az = p[a + 2], ux = p[b] - ax, uy = p[b + 1] - ay, uz = p[b + 2] - az, vx = p[c] - ax, vy = p[c + 1] - ay, vz = p[c + 2] - az, A = Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) / 2; if (!(A >= 1e-9)) continue;
+      const cx = ax + (ux + vx) / 3, cy = ay + (uy + vy) / 3, cz = az + (uz + vz) / 3, key = H(Math.round(cx * qx), Math.round(cy * qx), Math.round(cz * qx)); let q = cell.get(key); if (!q) cell.set(key, (q = [0, 0, 0, 0])); q[0] += cx * A; q[1] += cy * A; q[2] += cz * A; q[3] += A; } }
+    // 반경 크기의 격자에 담아 이웃 27칸만 살핀다
+    const G = new Map(), iv = 1 / rad; for (const q of cell.values()) { const x = q[0] / q[3], y = q[1] / q[3], z = q[2] / q[3], key = H(Math.floor(x * iv), Math.floor(y * iv), Math.floor(z * iv)); let l = G.get(key); if (!l) G.set(key, (l = [])); l.push(x, y, z, Math.min(q[3], 0.0016)); }
+    const r2 = rad * rad, near = new Map(), around = (x, y, z) => { const key = H(x, y, z); let l = near.get(key); if (!l) { const o = []; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) { const q = G.get(H(x + a, y + b, z + c)); if (q) for (const v of q) o.push(v); } near.set(key, (l = Float64Array.from(o))); } return l; };
+    for (const g of this.parts) { if (g.userData.emis) continue; const p = g.attributes.position.array, m = g.attributes.normal.array, col = g.attributes.color.array; for (let i = 0; i < p.length; i += 3) { const nx = m[i], ny = m[i + 1], nz = m[i + 2], x = p[i] + nx * 0.012, y = p[i + 1] + ny * 0.012, z = p[i + 2] + nz * 0.012; if (!(x + y + z < 1e6)) continue; const S = around(Math.floor(x * iv), Math.floor(y * iv), Math.floor(z * iv)); let o = 0; for (let j = 0; j < S.length; j += 4) { const dx = S[j] - x, dy = S[j + 1] - y, dz = S[j + 2] - z, d2 = dx * dx + dy * dy + dz * dz; if (d2 > r2 || d2 < 1e-6) continue; const d = Math.sqrt(d2), cs = (dx * nx + dy * ny + dz * nz) / d; if (cs > 0.12) o += cs * S[j + 3] / (3.14 * d2 + S[j + 3]) * (1 - d / rad); } const f = 0.24 + 0.76 * Math.exp(-o * k * 1.9); col[i] *= f; col[i + 1] *= f; col[i + 2] *= f; } }
     return this;
   }
   build(skinned = false, joints = null) {

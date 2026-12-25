@@ -83,7 +83,10 @@ export function bakeTextures(renderer, size = 2048) {
       vertexShader: 'out vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }',
       fragmentShader: NOISE.replace('varying vec2', 'in vec2').replace('layout(location = 1)', 'layout(location = 0) out vec4 outA;\nlayout(location = 1)') + body,
     });
-    renderer.setRenderTarget(rt); renderer.render(scene, cam); renderer.setRenderTarget(null);
+    // 한 번에 그리면 약한 그래픽칩이 멈출 수 있어 띠로 나눠 그린다
+    const B = 8; for (const t of rt.textures) t.generateMipmaps = false; rt.scissorTest = true; const ac = renderer.autoClear; renderer.autoClear = false;
+    for (let i = 0; i < B; i++) { rt.scissor.set(0, i * s / B, s, s / B); if (i === B - 1) for (const t of rt.textures) t.generateMipmaps = true; renderer.setRenderTarget(rt); renderer.render(scene, cam); renderer.getContext().flush(); }
+    renderer.setRenderTarget(null); renderer.autoClear = ac;
     quad.material.dispose();
     return rt.textures;
   };

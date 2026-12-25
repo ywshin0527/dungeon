@@ -162,6 +162,6 @@ export function dress(rig, def, material) {
   m.position.set(0, oy, oz); m.scale.setScalar(s); m.rotation.x = back ? (def.acc === 'crystal' ? -0.75 + rx * 0.7 : rx) : rx; bone.add(m); tint(rig, def.tint, def.tm); rig.root.scale.x *= def.wide[0]; rig.root.scale.z *= def.wide[0]; rig.root.scale.y *= def.wide[1]; return m;
 }
 // 층마다 명단을 새로 뽑는다. 아직 잡지 못한 종을 먼저 내보낸다
-export function roster(FOES, floor, kills = {}) {
-  const L = Object.keys(FOES).filter((k) => FOES[k].variant && FOES[k].lv <= floor).map((k) => [(kills[k] ? 1 : 0) + rand(0, 0.6), k]).sort((a, b) => a[0] - b[0]).map((v) => v[1]), el = L.filter((k) => FOES[k].elite), no = L.filter((k) => !FOES[k].elite && !FOES[k].lurk); return { common: no.slice(0, 11), elite: el.slice(0, 4), mimic: L.find((k) => FOES[k].lurk) };
+export function roster(FOES, floor, kills = {}, few = false) {
+  const L = Object.keys(FOES).filter((k) => FOES[k].variant && FOES[k].lv <= floor).map((k) => [(kills[k] ? 1 : 0) + rand(0, 0.6), k]).sort((a, b) => a[0] - b[0]).map((v) => v[1]), el = L.filter((k) => FOES[k].elite), no = L.filter((k) => !FOES[k].elite && !FOES[k].lurk); return { common: no.slice(0, few ? 7 : 11), elite: el.slice(0, few ? 2 : 4), mimic: L.find((k) => FOES[k].lurk) };
 }

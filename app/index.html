@@ -5,7 +5,7 @@
 <title>잿불의 심연</title>
 <meta name="claude:search" content="잿불의 심연(Emberdeep)은 브라우저에서 바로 하는 3D 던전 액션 RPG입니다. 3인칭 시점으로 기사를 조종해 던전을 탐험하고 해골, 구울, 동굴 거미, 고블린, 지옥 사냥개, 슬라임, 흡혈 박쥐, 미믹, 미노타우로스, 골렘, 가고일 등 몬스터 129종과 보스 10종을 사냥하며 장비를 모아 강화합니다. 장검, 대검, 쌍검, 도끼, 창, 망치, 낫, 지팡이, 활, 건틀릿, 레이피어, 카타나, 철퇴, 미늘창, 채찍, 석궁, 마도서, 차크람, 톱날검, 방패검, 권총, 표창, 닻, 부채 등 70종에 화염, 서리, 번개 등 속성이 붙은 무기 490가지가 있고 종류와 등급마다 기술과 필살기가 다릅니다. 어두운 석조 던전과 횃불이 배경인 소울라이크풍 dungeon hunter 게임으로, PC에서는 키보드와 마우스로, 휴대폰과 태블릿에서는 터치로 플레이합니다.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@500;700;900&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@500;700;900&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" media="print" onload="this.media='all'">
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -32,7 +32,7 @@
     <div class="tb" id="t-atk" data-t="atk">공격</div><div class="tb" id="t-heavy" data-t="heavy">강공</div><div class="tb" id="t-roll" data-t="roll">회피</div><div class="tb" id="t-lock" data-t="lock">고정</div>
   </div>
   <div class="tb" id="t-bag" data-t="bag">가방</div><div class="tb" id="t-pause" data-t="pause">메뉴</div>
-  <div id="use" data-t="use"><b>Space</b><span></span></div>
+  <div id="use" data-t="use"><b>C</b><span></span></div>
   <div id="log"></div><div id="toast"></div>
   <div id="cut"><h2></h2></div>
   <div id="ban"><h2></h2><p></p></div>
@@ -46,8 +46,8 @@
     <nav><button id="b-start" disabled>불러오는 중</button><button id="b-new" hidden>처음부터 시작</button></nav>
     <dl id="keys">
       <div><dt>W A S D</dt><dd>이동</dd></div><div><dt>마우스</dt><dd>시점</dd></div><div><dt>좌클릭</dt><dd>연속 공격</dd></div><div><dt>우클릭</dt><dd>강공격</dd></div>
-      <div><dt>Shift</dt><dd>회피, 누르고 있으면 달리기</dd></div><div><dt>Q</dt><dd>방어, 제때 누르면 받아치기</dd></div><div><dt>F / G</dt><dd>기술 1 / 기술 2</dd></div><div><dt>E</dt><dd>필살기</dd></div>
-      <div><dt>R</dt><dd>물약</dd></div><div><dt>Space</dt><dd>상호작용</dd></div><div><dt>I / Tab</dt><dd>가방과 강화</dd></div><div><dt>T / 휠클릭</dt><dd>대상 고정</dd></div><div><dt>Ctrl</dt><dd>시점 고정 켜기, 끄기</dd></div>
+      <div><dt>Space</dt><dd>회피</dd></div><div><dt>Shift</dt><dd>누르고 있으면 달리기</dd></div><div><dt>Q</dt><dd>방어, 제때 누르면 받아치기</dd></div><div><dt>F / G</dt><dd>기술 1 / 기술 2</dd></div><div><dt>E</dt><dd>필살기</dd></div>
+      <div><dt>R</dt><dd>물약</dd></div><div><dt>C</dt><dd>상호작용</dd></div><div><dt>I / Tab</dt><dd>가방과 강화</dd></div><div><dt>T / 휠클릭</dt><dd>대상 고정</dd></div><div><dt>Ctrl</dt><dd>시점 고정 켜기, 끄기</dd></div>
     </dl>
     <p id="tkeys">왼쪽을 밀어 이동하고 끝까지 밀면 달립니다. 오른쪽을 문질러 시점을 돌리세요. 방어 버튼은 누르고 있는 동안 유지됩니다.</p>
   </div>
