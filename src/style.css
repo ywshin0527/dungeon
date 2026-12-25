@@ -66,3 +66,7 @@ select{font:16px "IBM Plex Sans KR",sans-serif;background:#2a1e18;color:var(--in
 @media(prefers-reduced-motion:reduce){.en.bad{animation:none}}
 .wi{margin:0 0 14px;padding:12px 14px;background:#0e0a09;border:1px solid var(--ln);font-size:14px}.wi p{margin:0 0 8px;color:var(--w);font-weight:700;font-size:15px}.wi div{margin-top:8px}.wi dt{display:flex;gap:6px;align-items:center;font-weight:700}.wi dd{margin:0;color:var(--dim);line-height:1.4}.wi svg{width:20px;height:20px}
 #skills{gap:26px}.sk span{white-space:nowrap}
+.sk.ult{width:78px;height:78px;margin-top:-12px}.sk.ult svg{width:48px;height:48px}.sk.ult.on{border-color:var(--w);animation:ultg 1s infinite alternate}@keyframes ultg{from{box-shadow:0 0 6px var(--w)}to{box-shadow:0 0 26px var(--w),inset 0 0 14px var(--w)}}
+#cut{position:absolute;inset:0;opacity:0;display:grid;place-items:center;background:radial-gradient(circle,#0000 30%,#000c)}#cut h2{margin-top:-24vh;font-size:76px;font-weight:900;color:#fff;letter-spacing:.06em;white-space:nowrap;text-shadow:0 0 18px var(--w),0 0 46px var(--w),0 3px 6px #000}
+#cut.pop{animation:cutb 1.5s both}#cut.pop h2{animation:cuth 1.5s both}@keyframes cutb{0%{opacity:0}10%,70%{opacity:1}to{opacity:0}}@keyframes cuth{0%{transform:scale(2.4) skewX(-14deg)}14%{transform:scale(1)}to{transform:scale(1.06)}}
+@media(max-width:900px){#cut h2{font-size:44px}}@media(prefers-reduced-motion:reduce){.sk.ult.on,#cut.pop h2{animation:none}}
