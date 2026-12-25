@@ -34,7 +34,7 @@ const FOG = /* glsl */`
 
 // kind: floor | wall | stone | prop | char | cloth
 export function makeMat(kind, opts = {}) {
-  const local = { uHit: { value: 0 }, uDis: { value: 0 }, uGlow: { value: new THREE.Color(0, 0, 0) } };
+  const local = { uHit: { value: 0 }, uDis: { value: 0 }, uGlow: { value: new THREE.Color(0, 0, 0) }, ...(kind === 'char' ? { uHue: { value: new THREE.Matrix3() } } : {}) };
   const m = new THREE.MeshStandardMaterial({ vertexColors: kind !== 'cloth', roughness: 0.8, metalness: 0, ...(kind === 'char' ? { side: THREE.DoubleSide, envMap: ENV.map, envMapIntensity: 1.05 } : {}), ...opts });
   const tex = T[kind];
   const pbr = kind === 'prop' || kind === 'char';
@@ -49,7 +49,7 @@ export function makeMat(kind, opts = {}) {
         vBind=position; vPbr=${pbr ? 'aPbr' : 'vec4(0.)'};
         vWPos=(modelMatrix*vec4(transformed,1.)).xyz; vWNrm=inverseTransformDirection(transformedNormal,viewMatrix);`);
     let f = s.fragmentShader
-      .replace('#include <common>', `#include <common>\n${PARS}\nuniform float uHit,uDis; uniform vec3 uGlow;\n${tex ? 'uniform sampler2D uA,uB; vec4 gB;' : ''}\nvec4 gG;`)
+      .replace('#include <common>', `#include <common>\n${PARS}\nuniform float uHit,uDis; uniform vec3 uGlow; ${kind === 'char' ? 'uniform mat3 uHue;' : ''}\n${tex ? 'uniform sampler2D uA,uB; vec4 gB;' : ''}\nvec4 gG;`)
       .replace('#include <lights_fragment_begin>', LIGHT)
       .replace('#include <fog_fragment>', FOG);
     if (tex) {
@@ -85,12 +85,13 @@ export function makeMat(kind, opts = {}) {
         float dn=gG.r*.7+gG.g*.3; if(uDis>0.&&dn<uDis*1.05) discard;`
         : `gG=texture2D(uGrunge,vUvC*vec2(1.3,2.)); { float w=.5+.5*sin(vUvC.y*900.)*sin(vUvC.x*700.); diffuseColor.rgb*=(.45+1.*gG.r)*(.85+.3*w); }`);
       if (pbr) f = f
+        .replace('#include <color_fragment>', `#include <color_fragment>\n${kind === 'char' ? 'diffuseColor.rgb=clamp(uHue*diffuseColor.rgb,0.,1.);' : ''}`)
         .replace('#include <roughnessmap_fragment>', `float roughnessFactor=clamp(vPbr.x+(gG.r-.5)*.5*gw-gG.b*.15*vPbr.y+pCav*.25,.14,1.);
           // 판금 모서리의 닳은 광택 (가까이 있을 때만)
           { vec3 wn=normalize(vNormal); float cv=length(fwidth(wn))/max(1e-5,length(fwidth(vViewPosition))); float w=smoothstep(28.,95.,cv)*smoothstep(.010,.004,length(fwidth(vViewPosition)))*vPbr.y*step(pat,.5)*smoothstep(.3,.6,gG.g+.2); diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*1.5+.10,w*.6); }`)
         .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vPbr.y*mix(1.,smoothstep(.2,.45,gG.r),gw*.5)*(1.-pCav*.5);')
         .replace('#include <normal_fragment_maps>', `{ vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx); float dt=dot(sx,r1); vec3 g=sign(dt)*(dFdx(hB)*r1+dFdy(hB)*r2); float l=abs(dt); if(l>1e-12) normal=normalize(l*normal-clamp(g/l,-1.2,1.2)*l*${kind === 'char' ? '.9' : '.5'}); }`)
-        .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance+=vColor.rgb*vPbr.z+uGlow*vPbr.z;
+        .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance+=${kind === 'char' ? '(uHue*vColor.rgb)' : 'vColor.rgb'}*vPbr.z+uGlow*vPbr.z;
           totalEmissiveRadiance+=vec3(1.,.30,.12)*uHit*(.10+1.3*pow(1.-saturate(dot(normalize(vNormal),normalize(vViewPosition))),2.)); if(uDis>0.) totalEmissiveRadiance+=vec3(3.2,.9,.18)*(1.-smoothstep(0.,.07,dn-uDis*1.05));`);
       f = f.replace('#include <opaque_fragment>', `{ float rim=pow(1.-saturate(dot(normal,normalize(vViewPosition))),3.); outgoingLight+=rim*(gTorch*${kind === 'prop' ? '.12' : '.75'}+vec3(.02,.028,.05)${kind === 'prop' ? '*.2' : ''})*(diffuseColor.rgb*2.+.12); }\n#include <opaque_fragment>`);
       if (kind === 'cloth') {

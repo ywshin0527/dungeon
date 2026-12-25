@@ -1,4 +1,6 @@
 // 무기 6종의 동작 · 기술 · 고유 능력. 수치 조정은 이 파일에서 한다.
+import { NEW, UNIQUE3 } from './arsenal.js';
+import { graded } from './grades.js';
 import { clip, POSE } from './rig.js';
 import { more, UNIQUE2 } from './weapons2.js';
 
@@ -85,7 +87,7 @@ export const WEAPONS = {
     ult: { id: 'hundred', name: '백열권', desc: '눈에 보이지 않는 속도로 20번 때리고 크게 날려 버립니다.' },
     q: { id: 'ki', name: '기공파', cd: 6, desc: '적을 꿰뚫는 기의 덩어리를 쏩니다.' }, r: { id: 'flurry', name: '난타', cd: 9, desc: '짧은 순간에 10번 연속으로 때립니다.' } },
 };
-Object.assign(WEAPONS, more(a, G1, F2));
+Object.assign(WEAPONS, more(a, G1, F2), NEW);
 for (const k in WEAPONS) WEAPONS[k].kind = k;
 
 // 속성: 색과 추가 효과. 고급 등급부터 붙는다
@@ -99,9 +101,9 @@ export const ELEMENTS = {
 };
 const EK = Object.keys(ELEMENTS), N = (t) => Object.fromEntries(t.split(',').map((n, i) => [EK[i], n]));
 export const UNIQUE = {
-  ...UNIQUE2,
+  ...UNIQUE2, ...UNIQUE3,
   sword: N('업화검,서릿발,낙뢰검,독사의 혀,밤의 송곳니,여명'), great: N('용암 참마검,빙하 절단검,천둥 파쇄검,역병의 대검,거인의 무덤,심판의 대검'), dual: N('쌍둥이 불꽃,서리 송곳니,전광석화,전갈의 집게,그림자 자매,해와 달'),
   axe: N('화산 도끼,빙벽 도끼,벼락 도끼,썩은 이빨,피의 계약,성전사의 도끼'), spear: N('불사조의 깃,고드름 창,뇌룡의 뿔,독침창,심연의 촉수,빛의 기둥'), hammer: N('용광로 망치,만년설 망치,천둥 망치,역병의 종,별을 삼킨 망치,대성당의 종'),
   scythe: N('잿불 낫,겨울의 수확,폭풍의 낫,말벌 낫,영혼 포식자,천사의 낫'), staff: N('화룡의 지팡이,눈보라 지팡이,벼락 지팡이,늪지 지팡이,공허의 눈,별빛 지팡이'), bow: N('불새 활,설원의 활,폭풍의 활,독거미 활,그믐달 활,은하수 활'), fist: N('용의 주먹,빙결 권갑,뇌전 권갑,두꺼비 권갑,악마의 손,수호자의 손') };
 // 장비한 무기의 정의에 속성 색을 입힌다
-export const wdef = (it) => { const w = WEAPONS[it?.kind] ?? WEAPONS.sword, e = ELEMENTS[it?.el]; return e ? { ...w, color: e.color, css: e.css, el: it.el } : w; };
+export const wdef = (it) => { const w = graded(WEAPONS, WEAPONS[it?.kind] ? it.kind : 'sword', it?.rarity ?? 0), e = ELEMENTS[it?.el]; return e ? { ...w, color: e.color, css: e.css, el: it.el } : w; };

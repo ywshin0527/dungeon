@@ -40,7 +40,7 @@ export function surf(fn, nu, nv, c = [0, null, 0], off = 0) {
   nu = dt(nu, 5); nv = dt(nv, 3);
   const pos = [], nor = [], ix = [], a = new THREE.Vector3(), b = new THREE.Vector3(), n = new THREE.Vector3(), q = new THREE.Vector3(), at = (u, v, t) => t.set(...fn(u, v)); const e = 1e-3; let sg = 0;
   const norm = (u, v) => { const u0 = Math.max(0, u - e), u1 = Math.min(1, u + e), v0 = Math.max(0, v - e), v1 = Math.min(1, v + e); at(u1, v, a).sub(at(u0, v, q)); at(u, v1, b).sub(at(u, v0, q)); return n.crossVectors(a, b); };
-  for (const [u, v] of [[0.5, 0.5], [0.3, 0.4], [0.7, 0.6], [0.2, 0.6]]) { norm(u, v); at(u, v, q); sg += Math.sign(n.dot(a.set(q.x - c[0], c[1] == null ? 0 : q.y - c[1], q.z - c[2]))); } sg = sg < 0 ? -1 : 1;
+  for (const [u, v] of [[0.5, 0.5], [0.3, 0.4], [0.7, 0.6], [0.2, 0.6]]) { norm(u, v); at(u, v, q); sg += Math.sign(n.dot(a.set(c[0] == null ? 0 : q.x - c[0], c[1] == null ? 0 : q.y - c[1], c[2] == null ? 0 : q.z - c[2]))); } sg = sg < 0 ? -1 : 1;
   for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const u = i / nu, v = j / nv; norm(u, v); if (n.lengthSq() < 1e-14) norm(u, v < 0.5 ? v + 0.01 : v - 0.01); n.multiplyScalar(sg).normalize(); at(u, v, q); const ed = off && i && j && i < nu && j < nv ? off : 0; pos.push(q.x + n.x * ed, q.y + n.y * ed, q.z + n.z * ed); nor.push(n.x, n.y, n.z); }
   for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const k = j * (nu + 1) + i, l = k + nu + 1; sg > 0 ? ix.push(k, k + 1, l, k + 1, l + 1, l) : ix.push(k, l, k + 1, k + 1, l, l + 1); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(ix); return g;

@@ -1,9 +1,10 @@
-// 무기별 필살기. 게이지 100에서 C 키로 발동하며 시전 중에는 무적.
+// 무기별 필살기. 게이지 100에서 E 키로 발동하며 시전 중에는 무적.
 import * as THREE from 'three';
 import { clip } from './rig.js';
 import { audio } from './audio.js';
 import { rockGeo } from './monsters.js';
 import { ULTS2 } from './weapons2.js';
+import { ULTS3 } from './arsenal.js';
 import { rand, clamp, lerp, TAU } from './util.js';
 
 const HP = Math.PI / 2, dx = Math.sin, dz = Math.cos;
@@ -71,9 +72,9 @@ export const ULTS = {
 };
 
 // Game에 섞어 넣는 필살기 공통 기능
-Object.assign(ULTS, ULTS2);
+Object.assign(ULTS, ULTS2, ULTS3);
 export const ultMixin = {
-  gainUlt(v) { const p = this.p; if (p.state === 'ult' || p.ultLock > 0 || p.dead) return; const o = p.ult; p.ult = Math.min(100, p.ult + v); if (o < 100 && p.ult >= 100) { audio.play('level'); this.ui.toast('필살기 준비 완료! C 키를 누르세요', p.wd.css); this.fx.decal(1, p.x, p.z, 2.6, 0.6, p.wd.color); } },
+  gainUlt(v) { const p = this.p; if (p.state === 'ult' || p.ultLock > 0 || p.dead) return; const o = p.ult; p.ult = Math.min(100, p.ult + v * (p.wd.pa?.ult ?? 1) * (p.wd.trait?.[2].ult ?? 1)); if (o < 100 && p.ult >= 100) { audio.play('level'); this.ui.toast('필살기 준비 완료!', p.wd.css); this.fx.decal(1, p.x, p.z, 2.6, 0.6, p.wd.color); } },
   startUlt() {
     const p = this.p, u = p.wd.ult; p.ult = 0; p.state = 'ult'; p.t = 0; p.inv = 0.3; p.combo = 0; p.queued = null; p.lungeT = 0; p.rig.tuck = 0; p.rig.tumble(0); p.rig.stop(); p.hitSet.clear(); p.ultN = 0; p.ulti = ULTS[u.id](this, p, p.wd.color); p.ultLock = p.ulti.D + 1.2;
     this.ui.cut(u.name, p.wd.css); audio.play('ult'); this.slow = 0.3; this.slowT = 0.4; this.shake(0.4); this.fx.decal(3, p.x, p.z, 3.2, 0.9, p.wd.color, { i: 1.5 }); this.fx.burst(p.x, 0.6, p.z, 60, p.wd.color, { speed: 5, g: -3, life: 1, size: 0.12 }); this.boomLight(p.x, 1.5, p.z, p.wd.color, 80);
@@ -92,7 +93,7 @@ export const ultMixin = {
       if (f.swing) m.rotation.x = f.swing * (1 - k ** 3.2); if (k < 1 && f.c && !f.move) this.fx.burst(m.position.x, m.position.y, m.position.z, 1, f.c, { speed: 1, life: 0.4, size: 0.25, g: 0 }); if (k >= 1 && !f.done) { f.done = true; f.land?.(); } if (a > f.stay) { m.removeFromParent(); this.falls.splice(i, 1); } }
   },
   // 정면 직선(길이 R, 반폭 w)
-  laneHit(R, w, m, po) { const p = this.p, c = p.wd.color, sx = dx(p.yaw), sz = dz(p.yaw); let L = 1; while (L < R && !this.d.solid(Math.floor((p.x + sx * L) / 2), Math.floor((p.z + sz * L) / 2))) L += 0.5; this.fx.bolt(p.x + sx, 1.25, p.z + sz, p.x + sx * L, 1.2, p.z + sz * L, c, 0.42); for (const e of this.enemies) { const ex = e.x - p.x, ez = e.z - p.z, a = ex * sx + ez * sz; if (e.hp > 0 && a > -0.3 && a < L + 0.5 && Math.abs(ex * sz - ez * sx) < w + e.r) this.damage(e, m, po, p.yaw, false); } this.boomLight(p.x + sx * 3, 1.4, p.z + sz * 3, c, 45); },
+  laneHit(R, w, m, po, ult) { const p = this.p, c = p.wd.color, sx = dx(p.yaw), sz = dz(p.yaw); let L = 1; while (L < R && !this.d.solid(Math.floor((p.x + sx * L) / 2), Math.floor((p.z + sz * L) / 2))) L += 0.5; this.fx.bolt(p.x + sx, 1.25, p.z + sz, p.x + sx * L, 1.2, p.z + sz * L, c, 0.42); for (const e of this.enemies) { const ex = e.x - p.x, ez = e.z - p.z, a = ex * sx + ez * sz; if (e.hp > 0 && a > -0.3 && a < L + 0.5 && Math.abs(ex * sz - ez * sx) < w + e.r) this.damage(e, m, po, p.yaw, false, { ult }); } this.boomLight(p.x + sx * 3, 1.4, p.z + sz * 3, c, 45); },
   lashFx(R, o) { const p = this.p, c = p.wd.color; let x = p.x, z = p.z, y = 1.3; for (let i = 1; i <= 3; i++) { const t = i / 3, a = p.yaw + o + Math.sin(t * 5 + o * 4) * 0.22, X = p.x + dx(a) * R * t, Z = p.z + dz(a) * R * t, Y = 1.3 + Math.sin(t * 3) * 0.5 - t * 0.4; this.fx.bolt(x, y, z, X, Y, Z, c, 0.09); x = X; y = Y; z = Z; } },
   // 플레이어 능력치와 무관한 피해 (폭사체 폭발)
   raw(e, v) { if (e.hp <= 0 || e.invul) return; e.hp -= v; e.hit = 1; e.showT = 4; this.ui.dmg(e.x, (e.def.h ?? 1.15) + 0.7, e.z, v); if (e.state === 'idle') this.wake(e); if (e.hp <= 0) this.kill(e, e.yaw + Math.PI); },

@@ -13,27 +13,34 @@ const stick = (a, b, r0, r1, s = 9) => { const d = b.clone().sub(a), g = limb(r0
 
 // ── 거미 ──
 const HY = 0.5, LEGS = Array.from({ length: 8 }, (_, i) => { const k = i < 4 ? -1 : 1, j = i % 4, a = [0.55, 1.2, 1.9, 2.6][j], dir = new THREE.Vector3(k * Math.sin(a), 0, Math.cos(a)), hip = new THREE.Vector3(k * 0.12, HY, 0.13 - j * 0.085), L = [1.1, 0.92, 0.92, 1.12][j]; return { k, j, dir, hip, knee: hip.clone().addScaledVector(dir, 0.33 * L).add(new THREE.Vector3(0, 0.3, 0)), foot: hip.clone().addScaledVector(dir, 0.82 * L).setY(0.015), axis: UP.clone().cross(dir) }; });
-let spiderGeo;
-function buildSpider() {
-  DET.k = 0.8; const b = new Builder(), S = mat(0x3a2f35, 0.42, 0.05, 0, 1, PAT.skin), S2 = mat(0x1c161a, 0.38, 0.1, 0, 1, PAT.skin), hair = mat(0x5a4a48, 0.9), gl = mat(0x9dff3a, 0.4, 0, 3, 0), eye = mat(0xff3a2a, 0.3, 0, 6, 0), ch = mat(0x0d090a, 0.2);
+let spiderGeo, scorpGeo;
+function buildSpider(sc = false) {
+  DET.k = 0.8; const b = new Builder(), S = mat(sc ? 0x6e3f1c : 0x3a2f35, 0.42, 0.05, 0, 1, PAT.skin), S2 = mat(sc ? 0x33190c : 0x1c161a, 0.38, 0.1, 0, 1, PAT.skin), hair = mat(0x5a4a48, 0.9), gl = mat(0x9dff3a, 0.4, 0, 3, 0), eye = mat(0xff3a2a, 0.3, 0, 6, 0), ch = mat(0x0d090a, 0.2);
   b.add(sculpt((x, y, z) => [x * 0.16 * (1 + 0.12 * gs(z, 0.3, 0.4)), y * 0.115, z * 0.2], 26, 18, [0, HY, 0.03]), S); b.add(sculpt((x, y, z) => { const r = 0.115 * (1 - 0.12 * gs(x, 0, 0.12) * Math.max(0, y)); return [x * r, y * r * 0.85, z * r * 1.05]; }, 22, 16, [0, HY - 0.005, 0.22]), S);
   for (const [x, y, z, r] of [[0.03, 0.045, 0.315, 0.021], [0.074, 0.05, 0.28, 0.015], [0.058, 0.083, 0.255, 0.012], [0.095, 0.02, 0.27, 0.01]]) for (const k of [-1, 1]) b.add(ball(r, 10, 8), eye, { p: [k * x, HY + y, z] });
   for (const k of [-1, 1]) { b.add(limb(0.034, 0.024, 0.075, 9), S2, { p: [k * 0.042, HY - 0.035, 0.3], r: [-0.45, 0, 0] }, 18); b.add(edge([[0, 0.014, 0.012], [0.06, 0.011, 0.009, -0.008], [0.12, 0.001, 0.001, -0.028]]), ch, { p: [k * 0.042, HY - 0.105, 0.33], r: [1.35, 0, 0] }, 18); b.add(tube([[k * 0.08, HY - 0.02, 0.27], [k * 0.12, HY - 0.05, 0.37], [k * 0.08, HY - 0.13, 0.42]], 0.014, 10), S, {}, 18); }
+  if (sc) { // 전갈: 마디 배, 치켜든 꼬리와 독침, 집게
+    const pts = [[HY, -0.16, 0.14], [HY + 0.01, -0.3, 0.13], [HY + 0.03, -0.43, 0.115], [HY + 0.1, -0.56, 0.085], [HY + 0.24, -0.66, 0.078], [HY + 0.42, -0.68, 0.072], [HY + 0.59, -0.6, 0.066], [HY + 0.7, -0.46, 0.06]];
+    pts.forEach(([y, z, r], i) => { const a = i < 3 ? 0 : -(i - 2) * 0.5; b.add(sculpt((x, Y, Z) => [x * r * (i < 3 ? 1.25 : 1), Y * r * 0.85, Z * 0.1], 20, 14, [0, 0, 0]), S, { p: [0, y, z], r: [a, 0, 0] }, 1); b.add(torus(r * 0.95, 0.012, 6, 22), S2, { p: [0, y, z], r: [a, 0, 0], s: [i < 3 ? 1.25 : 1, 0.88, 1] }, 1); for (const k of [-1, 1]) b.add(cone(0.012, 0.06, 5), S2, { p: [k * r * 0.6, y + r * 0.75 * Math.cos(a), z + r * 0.75 * Math.sin(a) * -1], r: [a, 0, -k * 0.4] }, 1); if (i < 7) b.add(ball(0.014, 8, 6), gl, { p: [0, y + r * 0.8 * Math.cos(a), z - r * 0.8 * Math.sin(-a)] }, 1); });
+    b.add(ball(0.075, 16, 12), gl, { p: [0, HY + 0.73, -0.33], s: [0.9, 1, 1.25] }, 1); b.add(edge([[0, 0.028, 0.026], [0.1, 0.018, 0.016, 0.01], [0.22, 0.001, 0.001, -0.04]]), ch, { p: [0, HY + 0.71, -0.27], r: [0.75, 0, 0] }, 1);
+    for (const k of [-1, 1]) { b.add(tube([[k * 0.1, HY - 0.01, 0.2], [k * 0.27, HY + 0.02, 0.32], [k * 0.27, HY - 0.02, 0.52]], 0.032, 16, 8), S, {}, 18); b.add(sculpt((x, y, z) => [x * 0.075, y * 0.055, z * 0.12], 18, 13, [k * 0.26, HY - 0.02, 0.6]), S, {}, 18); for (const q of [-1, 1]) b.add(edge([[0, 0.034, 0.024], [0.1, 0.026, 0.018, q * 0.022], [0.23, 0.001, 0.001, -q * 0.03]]), S2, { p: [k * 0.26 + q * 0.035, HY - 0.02, 0.66], r: [0, 0, HP] }, 18); }
+  } else {
   // 배: 부푼 껍질과 독 무늬
   const ab = (e) => (x, y, z) => { const r = 0.27 * (1 + 0.14 * gs(z, -0.2, 0.5) + 0.025 * Math.sin(z * 14)) + e; return [x * r * 0.94, y * r * 0.86, z * r * 1.28]; }, C = [0, HY + 0.14, -0.43]; b.add(sculpt(ab(0), 34, 26, C), S, {}, 1);
   for (let i = 0; i < 5; i++) { const z = 0.45 - i * 0.24, y = Math.sqrt(1 - z * z), w = [0.2, 0.34, 0.3, 0.24, 0.14][i], f = ab(0.006); b.add(tube([-1, -0.5, 0, 0.5, 1].map((t) => { const x = t * w, l = Math.hypot(x, y, z), zz = z + Math.abs(t) * 0.12, q = f(x / l, y / l, zz / l); return [C[0] + q[0], C[1] + q[1], C[2] + q[2]]; }), 0.011, 12), gl, {}, 1); }
   for (let i = 0; i < 90; i++) { const u = (i * 0.618) % 1 * 6.283, v = 0.15 + ((i * 37) % 90) / 90 * 0.75, d = [Math.cos(u) * Math.sqrt(1 - v * v), v, Math.sin(u) * Math.sqrt(1 - v * v)], q = ab(0)(...d), e = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, V3(d))); b.add(cone(0.005, 0.075, 3), hair, { p: [C[0] + q[0], C[1] + q[1], C[2] + q[2]], r: [e.x, e.y, e.z] }, 1); }
   b.add(cone(0.04, 0.1, 8), S2, { p: [0, HY + 0.1, -0.8], r: [-HP, 0, 0] }, 1);
+  }
   LEGS.forEach((l, i) => { const f = 2 + i * 2, m = l.knee.clone().lerp(l.foot, 0.52).add(l.dir.clone().multiplyScalar(0.075)); b.add(stick(l.hip, l.knee, 0.046, 0.031), S, {}, f); b.add(ball(0.037, 10, 8), S2, { p: l.knee.toArray() }, f + 1); b.add(stick(l.knee, m, 0.03, 0.021), S, {}, f + 1); b.add(stick(m, l.foot, 0.021, 0.006), S2, {}, f + 1);
     for (let q = 0; q < 6; q++) { const t = q / 6 + 0.08, p = l.knee.clone().lerp(m, t), e = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, l.dir.clone().multiplyScalar(0.9).add(new THREE.Vector3(0, 0.45, 0)).normalize())); b.add(cone(0.005, 0.07, 3), hair, { p: [p.x + l.dir.x * 0.04, p.y + 0.02, p.z + l.dir.z * 0.04], r: [e.x, e.y, e.z] }, f + 1); } });
   DET.k = 1; return b.occlude().build(true);
 }
 const qa = new THREE.Quaternion(), qb = new THREE.Quaternion();
 export class SpiderRig { // Rig과 같은 사용법. 다리는 네 개씩 번갈아 디딘다
-  constructor() {
+  constructor(scorp = false) { this.scorp = scorp;
     this.root = new THREE.Group(); this.body = new THREE.Group(); this.root.add(this.body); const W = [new THREE.Vector3(0, HY, 0), new THREE.Vector3(0, HY + 0.04, -0.15)], par = [-1, 0]; for (const l of LEGS) { W.push(l.hip, l.knee); par.push(0, par.length); } W.push(new THREE.Vector3(0, HY - 0.03, 0.28)); par.push(0);
     this.bones = W.map((w, i) => { const b = new THREE.Bone(); b.position.copy(w); if (par[i] >= 0) b.position.sub(W[par[i]]); return b; }); this.bones.forEach((b, i) => par[i] >= 0 && this.bones[par[i]].add(b));
-    this.mat = makeMat('char'); this.mesh = new THREE.SkinnedMesh((spiderGeo ??= buildSpider()), this.mat); this.mesh.add(this.bones[0]); this.mesh.updateMatrixWorld(true); this.mesh.bind(new THREE.Skeleton(this.bones)); this.mesh.castShadow = this.mesh.receiveShadow = true; this.mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.6, 0), 2); this.body.add(this.mesh);
+    this.mat = makeMat('char'); this.mesh = new THREE.SkinnedMesh((scorp ? (scorpGeo ??= buildSpider(true)) : (spiderGeo ??= buildSpider())), this.mat); this.mesh.add(this.bones[0]); this.mesh.updateMatrixWorld(true); this.mesh.bind(new THREE.Skeleton(this.bones)); this.mesh.castShadow = this.mesh.receiveShadow = true; this.mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.6, 0), 2); this.body.add(this.mesh);
     this.cur = new Float32Array(4); this.phase = Math.random() * 6; this.t = Math.random() * 9; this.w = 0; this.act = null; this.curl = 0; this.style = {};
   }
   bone() { return this.bones[18]; }
@@ -57,21 +64,23 @@ export function rock(sx, sy, sz, n = 16, det = 7) {
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); let r = 1.12; for (const q of pl) { const d = x * q[0] + y * q[1] + z * q[2]; if (d > 0.05) r = Math.min(r, q[3] / d); } r *= 1 + 0.012 * Math.sin(x * 17 + y * 9) * Math.sin(z * 15); p.setXYZ(i, x * r * sx, y * r * sy, z * r * sz); } g.computeVertexNormals(); return g;
 }
 const ST = mat(0x77706a, 0.88), ST2 = mat(0x565059, 0.9), MO = mat(0x4a5a2c, 0.95, 0, 0, 1, PAT.cloth), LV = mat(0xff7a22, 0.5, 0, 3.2, 0);
-export function golemModel() {
+export function golemModel(v = null) { return golem(v?.key ?? 'golem', v?.m ?? [ST, ST2, MO, LV], v?.eye ?? 0xffc04a, v?.extra); }
+function golem(key, [ST, ST2, MO, LV], eyeC, extra) {
   seed = 7; const def = skeletonDef({ shW: 0.4, shY: 0.28, th: 0.34, sh: 0.34, foot: 0.12, up: 0.36, fo: 0.4, hipW: 0.18, spine: 0.13, chest: 0.24, neck: 0.36, head: 0.02 });
-  const rig = make('golem', def, (A, both, D) => {
+  const rig = make(key, def, (A, both, D) => {
     A('hips', rock(0.27, 0.17, 0.21), ST2); A('spine', rock(0.23, 0.17, 0.19), LV, { p: [0, 0.02, 0], s: 0.86 }); for (let i = 0; i < 7; i++) { const a = i / 7 * 6.283; A('spine', rock(0.12, 0.12, 0.1, 12, 4), i % 2 ? ST : ST2, { p: [Math.sin(a) * 0.19, 0.04 + (i % 3) * 0.05, Math.cos(a) * 0.15] }); }
     A('chest', rock(0.42, 0.3, 0.3, 20, 9), ST, { p: [0, 0.16, -0.02] }); both((s, k) => { A('chest', rock(0.21, 0.18, 0.13, 13), ST, { p: [k * 0.19, 0.17, 0.215], r: [0, k * 0.3, k * 0.15] }); A('chest', rock(0.17, 0.15, 0.15, 12), ST2, { p: [k * 0.2, 0.37, -0.14] }); });
     A('chest', rock(0.085, 0.11, 0.06, 10, 5), LV, { p: [0, 0.15, 0.3] }); for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283 + 0.3; A('chest', rock(0.05, 0.065, 0.045, 9, 3), ST2, { p: [Math.sin(a) * 0.115, 0.15 + Math.cos(a) * 0.14, 0.29], r: [0, 0, -a] }); }
     for (const [x, y, z, h, r] of [[-0.24, 0.5, -0.16, 0.36, -0.35], [-0.1, 0.52, -0.22, 0.28, -0.1], [0.12, 0.54, -0.2, 0.42, 0.18], [0.27, 0.47, -0.14, 0.26, 0.45], [-0.36, 0.42, -0.08, 0.22, -0.7]]) A('chest', cone(0.055, h, 5), LV, { p: [x, y, z], r: [-0.45, 0, -r] });
     for (let i = 0; i < 9; i++) A('chest', rock(0.1, 0.03, 0.08, 10, 3), MO, { p: [Math.sin(i * 2.4) * 0.3, 0.41 - Math.abs(Math.sin(i * 2.4)) * 0.06, Math.cos(i * 1.7) * 0.14 - 0.03] });
     // 작은 머리, 튀어나온 눈썹 바위
-    A('head', rock(0.15, 0.15, 0.15, 14, 7), ST, { p: [0, 0.07, 0.09] }); A('head', rock(0.17, 0.05, 0.08, 11, 4), ST2, { p: [0, 0.125, 0.185], r: [0.25, 0, 0] }); A('head', rock(0.12, 0.06, 0.09, 11, 4), ST2, { p: [0, -0.035, 0.17] }); both((s, k) => { A('head', ball(0.026, 12, 9), mat(0xffc04a, 0.4, 0, 7, 0), { p: [k * 0.062, 0.072, 0.222], s: [1.3, 0.7, 0.6] }); A('head', rock(0.05, 0.09, 0.06, 10, 3), ST2, { p: [k * 0.145, 0.08, 0.08] }); });
+    A('head', rock(0.15, 0.15, 0.15, 14, 7), ST, { p: [0, 0.07, 0.09] }); A('head', rock(0.17, 0.05, 0.08, 11, 4), ST2, { p: [0, 0.125, 0.185], r: [0.25, 0, 0] }); A('head', rock(0.12, 0.06, 0.09, 11, 4), ST2, { p: [0, -0.035, 0.17] }); both((s, k) => { A('head', ball(0.026, 12, 9), mat(eyeC, 0.4, 0, 7, 0), { p: [k * 0.062, 0.072, 0.222], s: [1.3, 0.7, 0.6] }); A('head', rock(0.05, 0.09, 0.06, 10, 3), ST2, { p: [k * 0.145, 0.08, 0.08] }); });
     both((s, k) => {
       A('sh' + s, rock(0.22, 0.2, 0.21, 16, 7), ST, { p: [k * 0.06, 0.04, 0] }); A('sh' + s, rock(0.13, 0.03, 0.12, 10, 4), MO, { p: [k * 0.08, 0.225, 0] }); A('sh' + s, rock(0.13, 0.2, 0.13, 13), ST2, { p: [0, -0.2, 0] }); A('el' + s, ball(0.095, 14, 10), LV); A('el' + s, rock(0.17, 0.2, 0.17, 16, 7), ST, { p: [k * 0.01, -0.2, 0] }); A('el' + s, rock(0.09, 0.12, 0.08, 10, 4), ST2, { p: [k * 0.13, -0.14, 0.05] });
       A('ha' + s, rock(0.15, 0.13, 0.16, 15, 7), ST2, { p: [0, -0.09, 0] }); for (let i = 0; i < 4; i++) A('ha' + s, rock(0.055, 0.08, 0.043, 9, 3), ST, { p: [-k * 0.02, -0.2, 0.105 - i * 0.07], r: [0, 0, -k * 0.3] }); A('ha' + s, rock(0.05, 0.075, 0.05, 9, 3), ST, { p: [-k * 0.09, -0.12, 0.12], r: [-0.5, 0, 0] });
       A('th' + s, rock(0.16, 0.2, 0.16, 14), ST, { p: [0, -0.15, 0] }); A('kn' + s, ball(0.08, 12, 9), LV); A('kn' + s, rock(0.16, 0.19, 0.17, 15), ST2, { p: [0, -0.17, 0] }); A('kn' + s, rock(0.09, 0.08, 0.06, 10, 4), ST, { p: [0, -0.02, 0.12] }); A('fo' + s, rock(0.16, 0.085, 0.22, 14), ST, { p: [0, -0.05, 0.05] }); for (let i = -1; i <= 1; i++) A('fo' + s, rock(0.045, 0.04, 0.05, 9, 3), ST2, { p: [i * 0.085, -0.075, 0.25] });
     });
+    extra?.(A, both, D);
   });
   rig.style = { lean: 0.22, stance: 0.2, guard: [[-0.1, 0, -0.32], [-0.45, 0, 0], [0, 0, 0], [-0.1, 0, 0.32], [-0.45, 0, 0], [0, 0, 0]], runArms: 0 }; rig.root.scale.setScalar(1.5); return rig;
 }
