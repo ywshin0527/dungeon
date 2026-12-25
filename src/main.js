@@ -1,12 +1,13 @@
 import './style.css';
 import * as THREE from 'three';
 import { bakeTextures } from './textures.js';
-import { initMaterials, makeEnv, G } from './materials.js';
+import { initMaterials, makeEnv, G, ENV } from './materials.js';
 import { Post } from './post.js';
 import { FX } from './fx.js';
 import { UI } from './ui.js';
 import { Game } from './game.js';
 import { makeItem } from './items.js';
+import { WEAPONS } from './weapons.js';
 import { audio } from './audio.js';
 import { clamp } from './util.js';
 
@@ -14,7 +15,9 @@ const $ = (i) => document.getElementById(i), KEY = 'emberdeep-1', Q = new URLSea
 const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* 저장 불가 환경 */ } } };
 const fresh = () => { const w = { ...makeItem(1, 0, 'weapon'), kind: 'sword', name: '낡은 장검', atk: 12 }; return { v: 1, lvl: 1, xp: 0, gold: 60, stones: 3, potions: 3, floor: 1, best: 1, inv: [], eq: { weapon: w, helm: null, armor: { ...makeItem(1, 0, 'armor'), name: '낡은 사슬 갑옷', def: 9, hp: 14 }, ring: null } }; };
 const saved = store.get(KEY), opt = { q: 'auto', vol: 0.7, sens: 1, fps: false, ...store.get(KEY + '-opt') };
-let save = saved?.v === 1 ? saved : fresh(), mode = 'load', game, ui, post, renderer, fx, sun;
+// 무기 6종을 바로 써 볼 수 있도록 한 번만 지급 (기존 저장 데이터 포함)
+const withKit = (s) => { if (!s.kit) { s.kit = 1; for (const k in WEAPONS) if (s.eq.weapon?.kind !== k) s.inv.push({ ...makeItem(s.floor, 0, 'weapon', k), keep: 1 }); } return s; };
+let save = withKit(saved?.v === 1 ? saved : fresh()), mode = 'load', game, ui, post, renderer, fx, sun;
 const tick = () => new Promise((r) => setTimeout(r, 30));
 
 // ── 화질: 해상도만 단계적으로 조절해 프레임을 지킨다 ──
@@ -27,7 +30,7 @@ async function boot() {
   const cv = $('c'); renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'high-performance', stencil: false }); renderer.setPixelRatio(1);
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.setClearColor(0x0b0d14); renderer.info.autoReset = true;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(59, innerWidth / innerHeight, 0.15, 80); await tick();
-  const small = opt.q === 'low' || renderer.capabilities.maxTextureSize < 8192 || Q.has('small'); const mats = initMaterials(bakeTextures(renderer, small ? 1024 : 2048)); scene.environment = makeEnv(renderer); scene.environmentIntensity = 0.42; await tick();
+  const small = opt.q === 'low' || renderer.capabilities.maxTextureSize < 8192 || Q.has('small'); const mats = initMaterials(bakeTextures(renderer, small ? 1024 : 2048)); scene.environment = ENV.map = makeEnv(renderer); scene.environmentIntensity = 0.42; await tick();
   sun = new THREE.DirectionalLight(0x8fa8dc, 0.5); sun.castShadow = true; const S = sun.shadow; S.mapSize.set(PRE[opt.q][2], PRE[opt.q][2]); Object.assign(S.camera, { left: -13, right: 13, top: 13, bottom: -13, near: 1, far: 40 }); S.bias = -0.0006; S.normalBias = 0.045; S.radius = 2.5; scene.add(sun, sun.target); scene.add(new THREE.HemisphereLight(0x8490a4, 0x3a2c22, 0.26));
   post = new Post(renderer); fx = new FX(scene); ui = new UI(); game = new Game(scene, camera, fx, ui, mats, save); ui.g = game; game.sun = sun; hooks(); applyQ(); await enter(save.floor, true); mode = 'title';
   const b = $('b-start'); b.disabled = false; b.textContent = saved ? `${save.floor}층에서 이어하기` : '던전 입장'; $('b-new').hidden = !saved; let last = performance.now();
@@ -59,7 +62,7 @@ function resume() { $('pause').hidden = true; mode = 'play'; grab(); }
 function hooks() {
   game.persist = persist; game.onBag = (o) => { if (o) { mode = 'bag'; game.keys = {}; document.exitPointerLock?.(); } else { mode = 'play'; persist(); grab(); } };
   game.onDescend = () => { enter(save.floor + 1); }; game.onDeath = () => { const l = Math.round(save.gold * 0.1); save.gold -= l; persist(); setTimeout(() => { document.exitPointerLock?.(); $('dead').querySelector('p').textContent = `골드 ${l.toLocaleString()}을 잃었습니다. 장비와 레벨은 그대로 남습니다. 가방에서 장비를 강화하고 다시 도전하세요.`; $('dead').hidden = false; }, 1500); };
-  $('b-start').onclick = () => { start(); grab(); }; $('b-new').onclick = async () => { save = fresh(); game.save = save; game.dress(true); mode = 'play'; start(); grab(); await enter(1); }; $('b-res').onclick = resume; const again = async () => { $('dead').hidden = $('pause').hidden = true; mode = 'play'; save.potions = Math.max(3, save.potions); grab(); await enter(save.floor); }; $('b-re').onclick = again; $('b-quit').onclick = again;
+  $('b-start').onclick = () => { start(); grab(); }; $('b-new').onclick = async () => { save = withKit(fresh()); game.save = save; game.dress(true); mode = 'play'; start(); grab(); await enter(1); }; $('b-res').onclick = resume; const again = async () => { $('dead').hidden = $('pause').hidden = true; mode = 'play'; save.potions = Math.max(3, save.potions); grab(); await enter(save.floor); }; $('b-re').onclick = again; $('b-quit').onclick = again;
   $('o-q').value = opt.q; $('o-v').value = opt.vol; $('o-s').value = opt.sens; $('o-f').checked = opt.fps; const so = () => store.set(KEY + '-opt', opt); $('o-q').onchange = (e) => { opt.q = e.target.value; res.scale = res.cap = 1; const m = PRE[opt.q][2]; sun.shadow.mapSize.set(m, m); sun.shadow.map?.dispose(); sun.shadow.map = null; applyQ(); frame.once = false; so(); }; $('o-v').oninput = (e) => { opt.vol = +e.target.value; audio.setVol(opt.vol); so(); }; $('o-s').oninput = (e) => { opt.sens = +e.target.value; so(); }; $('o-f').onchange = (e) => { opt.fps = e.target.checked; if (!opt.fps) $('fps').textContent = ''; so(); };
   addEventListener('keydown', (e) => { if (['Tab', 'Space', 'ArrowUp', 'ArrowDown'].includes(e.code) && mode !== 'pause' && mode !== 'title') e.preventDefault(); if (e.repeat) return; const c = e.code; if (mode === 'bag') { if (['KeyI', 'Tab', 'Escape'].includes(c)) ui.close(); return; } if (mode === 'pause') { if (c === 'Escape') resume(); return; } if (mode !== 'play') return; game.keys[c] = true; const m = { Space: 'roll', KeyQ: 'q', KeyR: 'r', KeyF: 'potion', Digit1: 'potion', KeyE: 'use' }[c]; if (m) game.press[m] = true; if (c === 'KeyT') game.lock ? (game.lock = null) : game.findLock(); if ((c === 'KeyI' || c === 'Tab') && !game.p.dead) ui.openBag(); if (c === 'Escape' && !locked) pause(); });
   addEventListener('keyup', (e) => { game.keys[e.code] = false; }); addEventListener('blur', () => { game.keys = {}; });

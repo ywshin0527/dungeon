@@ -39,7 +39,13 @@ export class FX {
         gl_FragColor=vec4(q*o*a,1.); }` });
     this.orbs = Array.from({ length: 34 }, () => { const m = new THREE.Mesh(quad(), orbM()); m.visible = false; m.frustumCulled = false; scene.add(m); return m; });
     this.trails = [];
+    // 번개: 꺾인 띠 두 겹
+    this.bolts = Array.from({ length: 14 }, () => { const n = 12, g = new THREE.BufferGeometry(), ix = []; for (let q = 0; q < 2; q++) for (let i = 0; i < n - 1; i++) { const k = (q * n + i) * 2; ix.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); } const e = new Float32Array(n * 4); for (let i = 0; i < e.length; i++) e[i] = i % 2 ? 1 : -1; g.setIndex(ix); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 12), 3)); g.setAttribute('aE', new THREE.BufferAttribute(e, 1)); const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ ...ADD, side: THREE.DoubleSide, uniforms: { c: { value: new THREE.Color() }, a: { value: 1 } }, vertexShader: 'attribute float aE; varying float e; void main(){ e=aE; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }', fragmentShader: 'varying float e; uniform vec3 c; uniform float a; void main(){ float d=1.-abs(e); gl_FragColor=vec4((c*d*d*2.2+vec3(1.)*smoothstep(.72,.95,d)*3.)*a,1.); }' })); m.visible = false; m.frustumCulled = false; m.userData.t = 0; scene.add(m); return m; });
   }
+  bolt(x0, y0, z0, x1, y1, z1, c, w = 0.16) {
+    const m = this.bolts.find((q) => !q.visible) ?? this.bolts[0], p = m.geometry.attributes.position, n = 12, dx = x1 - x0, dy = y1 - y0, dz = z1 - z0, L = Math.hypot(dx, dy, dz) || 1, J = Math.min(0.45, L * 0.07), h = Math.hypot(dx, dz), sx = h > 0.05 ? -dz / h : 1, sz = h > 0.05 ? dx / h : 0; const ux = h > 0.05 ? 0 : 0, uy = h > 0.05 ? 1 : 0, uz = h > 0.05 ? 0 : 1;
+    for (let i = 0; i < n; i++) { const t = i / (n - 1), e = Math.sin(t * Math.PI) > 0.01 ? 1 : 0, a = rand(-J, J) * e, b = rand(-J, J) * e, x = x0 + dx * t + sx * a + ux * b, y = y0 + dy * t + uy * b, z = z0 + dz * t + sz * a + uz * b; for (let k = 0; k < 2; k++) { p.setXYZ(i * 2 + k, x + sx * w * (k * 2 - 1), y, z + sz * w * (k * 2 - 1)); p.setXYZ((n + i) * 2 + k, x + ux * w * (k * 2 - 1), y + uy * w * (k * 2 - 1), z + uz * w * (k * 2 - 1)); } }
+    p.needsUpdate = true; m.visible = true; m.userData.t = 0.26; m.material.uniforms.c.value.set(c); m.material.uniforms.a.value = 1; }
   setLevel(d) { // 층마다 바뀌는 불꽃, 불티, 빛기둥
     this.level.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); }); this.level.clear();
     const f = d.flames, n = f.length, a = new Float32Array(n * 4), c = new Float32Array(n * 3); f.forEach((q, i) => { a.set([q.x, q.y, q.z, q.s], i * 4); c.set([q.c.r, q.c.g, q.c.b], i * 3); });
@@ -63,12 +69,13 @@ export class FX {
   orb(c, size, wave = false) { const m = this.orbs.find((q) => !q.visible); if (!m) return null; m.visible = true; m.scale.setScalar(size); m.rotation.set(0, 0, 0); m.material.uniforms.c.value.set(c).multiplyScalar(1.5); m.material.uniforms.wave.value = wave ? 1 : 0; m.material.uniforms.a.value = 1; return m; }
   trail(c) { const t = new Trail(this.scene, c); this.trails.push(t); return t; }
   dropTrail(t) { const i = this.trails.indexOf(t); if (i >= 0) this.trails.splice(i, 1); t.dispose(); }
-  clear() { for (const m of [...this.decals, ...this.orbs]) m.visible = false; this.pd.forEach((d) => (d.l = 0)); this.ps.fill(0); }
+  clear() { for (const m of [...this.decals, ...this.orbs, ...this.bolts]) m.visible = false; this.pd.forEach((d) => (d.l = 0)); this.ps.fill(0); }
   update(dt, cam) {
     const { pp, pc, ps, pd } = this;
     for (let i = 0; i < this.n; i++) { const d = pd[i]; if (d.l <= 0) continue; d.l -= dt; if (d.l <= 0) { ps[i] = 0; continue; } const j = i * 3, k = Math.max(0, 1 - d.d * dt); d.vx *= k; d.vz *= k; d.vy = d.vy * k - d.g * dt; pp[j] += d.vx * dt; pp[j + 1] += d.vy * dt; pp[j + 2] += d.vz * dt; if (pp[j + 1] < 0.03 && d.g > 0) { pp[j + 1] = 0.03; d.vy *= -0.35; } const f = d.l / d.m; ps[i] = d.s * (0.4 + 0.6 * f); pc[i * 4 + 3] = Math.min(1, f * 2); }
     const a = this.pts.geometry.attributes; a.position.needsUpdate = a.aC.needsUpdate = a.aS.needsUpdate = true;
     for (const m of this.decals) if (m.visible) { const u = m.userData; u.life += dt; const t = u.life / u.max; if (t >= 1) m.visible = false; else m.material.uniforms.t.value = t; }
+    for (const m of this.bolts) if (m.visible) { m.userData.t -= dt; if (m.userData.t <= 0) m.visible = false; else m.material.uniforms.a.value = Math.min(1, m.userData.t / 0.18) * rand(0.75, 1); }
     this.dust.material.uniforms.uC.value.copy(cam.position);
     for (const t of this.trails) t.update(dt);
   }

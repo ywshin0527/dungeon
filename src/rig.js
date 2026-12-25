@@ -5,10 +5,10 @@ import { makeMat } from './materials.js';
 
 export const BONES = ['hips', 'spine', 'chest', 'neck', 'head', 'shR', 'elR', 'haR', 'shL', 'elL', 'haL', 'thR', 'knR', 'foR', 'thL', 'knL', 'foL'];
 export const BI = Object.fromEntries(BONES.map((b, i) => [b, i]));
-const PARENT = [-1, 0, 1, 2, 3, 2, 5, 6, 2, 8, 9, 0, 11, 12, 0, 14, 15];
+export const PARENT = [-1, 0, 1, 2, 3, 2, 5, 6, 2, 8, 9, 0, 11, 12, 0, 14, 15];
 
 export function skeletonDef(o = {}) {
-  const d = { th: 0.44, sh: 0.43, foot: 0.08, hipW: 0.1, spine: 0.12, chest: 0.2, neck: 0.32, head: 0.1, shW: 0.22, shY: 0.24, up: 0.29, fo: 0.27, ...o };
+  const d = { th: 0.44, sh: 0.43, foot: 0.08, hipW: 0.1, spine: 0.12, chest: 0.2, neck: 0.31, head: 0.085, shW: 0.22, shY: 0.24, up: 0.29, fo: 0.27, ...o };
   d.hipY = d.th + d.sh + d.foot;
   d.pos = [[0, d.hipY, 0], [0, d.spine, 0], [0, d.chest, 0], [0, d.neck, 0], [0, d.head, 0], [-d.shW, d.shY, 0], [0, -d.up, 0], [0, -d.fo, 0], [d.shW, d.shY, 0], [0, -d.up, 0], [0, -d.fo, 0], [-d.hipW, -0.02, 0], [0, -d.th, 0], [0, -d.sh, 0], [d.hipW, -0.02, 0], [0, -d.th, 0], [0, -d.sh, 0]];
   d.world = []; d.pos.forEach((p, i) => { const v = new THREE.Vector3(...p); if (PARENT[i] >= 0) v.add(d.world[PARENT[i]]); d.world.push(v); });

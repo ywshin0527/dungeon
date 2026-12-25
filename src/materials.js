@@ -7,6 +7,7 @@ export const G = {
   uLM: { value: blank }, uLD: { value: blank }, uWorld: { value: 100 }, uTime: { value: 0 },
   uFogC: { value: new THREE.Color(0x0b0d14) }, uFogD: { value: 0.034 }, uGrunge: { value: null },
 };
+export const ENV = { map: null };
 export const T = {}; // floor/wall/stone 텍스처 유니폼
 
 const PARS = /* glsl */`
@@ -34,7 +35,7 @@ const FOG = /* glsl */`
 // kind: floor | wall | stone | prop | char | cloth
 export function makeMat(kind, opts = {}) {
   const local = { uHit: { value: 0 }, uDis: { value: 0 }, uGlow: { value: new THREE.Color(0, 0, 0) } };
-  const m = new THREE.MeshStandardMaterial({ vertexColors: kind !== 'cloth', roughness: 0.8, metalness: 0, ...opts });
+  const m = new THREE.MeshStandardMaterial({ vertexColors: kind !== 'cloth', roughness: 0.8, metalness: 0, ...(kind === 'char' ? { side: THREE.DoubleSide, envMap: ENV.map, envMapIntensity: 1.05 } : {}), ...opts });
   const tex = T[kind];
   const pbr = kind === 'prop' || kind === 'char';
   m.userData.u = local;
@@ -67,14 +68,28 @@ export function makeMat(kind, opts = {}) {
       f = f.replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse*=gB.w*gLM.a; reflectedLight.indirectSpecular*=gB.w*gLM.a*.8; reflectedLight.directDiffuse*=mix(.45,1.,gLM.a);');
     } else {
       f = f.replace('#include <map_fragment>', pbr ? /* glsl */`
+        float pat=floor(vPbr.w+.02), gw=min(1.,(vPbr.w-pat)/.9), hB=0., pCav=0.;
         { vec3 tw=pow(abs(normalize(vWNrm)),vec3(3.)); tw/=tw.x+tw.y+tw.z; vec3 p=vBind*${kind === 'char' ? '.9' : '.6'};
           gG=texture2D(uGrunge,p.zy)*tw.x+texture2D(uGrunge,p.xz)*tw.y+texture2D(uGrunge,p.xy)*tw.z;
-          diffuseColor.rgb*=mix(1.,.52+1.0*gG.r,vPbr.w); diffuseColor.rgb*=mix(1.,.8+.4*gG.g,vPbr.w); }
+          diffuseColor.rgb*=mix(1.,.52+1.0*gG.r,gw); diffuseColor.rgb*=mix(1.,.8+.4*gG.g,gw);
+          // 무늬 높이. 픽셀보다 촘촘해지면 서서히 꺼서 반짝임을 막는다
+          vec3 bn=abs(normalize(cross(dFdx(vBind),dFdy(vBind))+1e-12)); vec2 q=bn.z>max(bn.x,bn.y)?vBind.xy:bn.x>bn.y?vBind.zy:vBind.xz; float px=max(length(dFdx(vBind)),length(dFdy(vBind)));
+          if(pat==1.){ float s=58.; vec2 c=q*s; c.x+=mod(floor(c.y),2.)*.5; vec2 f=fract(c)-.5; float o=smoothstep(.17,.05,abs(length(f*vec2(1.,.86))-.36)); float k=smoothstep(.55,.2,px*s); pCav=(1.-o)*k; hB=o*.0034*k; }
+          else if(pat==2.){ float s=150.; float w=sin(q.x*s*3.)*sin(q.y*s*3.); hB=(gG.r*.006+gG.g*.002)+w*.0004*smoothstep(.6,.2,px*s); pCav=(1.-smoothstep(.3,.6,gG.r))*.35; }
+          else if(pat==3.){ hB=gG.g*.0035+gG.r*.003; pCav=(1.-smoothstep(.02,.10,gG.a))*.4*smoothstep(.012,.004,px); }
+          else if(pat==4.){ float s=62.; vec2 c=q*s; float v=sin(c.x+1.6*sin(c.y*.9))*sin(c.y+1.6*sin(c.x*.9)); float o=smoothstep(-.25,.35,v); float k=smoothstep(.9,.35,px*s*.4); pCav=(1.-o)*.75*k; hB=o*.0028*k; }
+          else if(pat==5.){ hB=gG.r*.012+gG.g*.0025; pCav=smoothstep(.55,.3,gG.r)*.55; diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.25,.62,.55),smoothstep(.5,.7,gG.r)*.7); }
+          else if(pat==6.){ hB=gG.r*.007+gG.g*.0016; pCav=(1.-smoothstep(.0,.07,gG.a))*.55*smoothstep(.012,.004,px)+smoothstep(.5,.3,gG.r)*.4; }
+          else { hB=gG.r*.0045*vPbr.y+gG.b*.0008; }
+          diffuseColor.rgb*=1.-pCav*.72; }
         float dn=gG.r*.7+gG.g*.3; if(uDis>0.&&dn<uDis*1.05) discard;`
         : `gG=texture2D(uGrunge,vUvC*vec2(1.3,2.)); { float w=.5+.5*sin(vUvC.y*900.)*sin(vUvC.x*700.); diffuseColor.rgb*=(.45+1.*gG.r)*(.85+.3*w); }`);
       if (pbr) f = f
-        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(vPbr.x+(gG.r-.5)*.55*vPbr.w-gG.b*.15*vPbr.y,.12,1.);')
-        .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vPbr.y*mix(1.,smoothstep(.2,.45,gG.r),vPbr.w*.6);')
+        .replace('#include <roughnessmap_fragment>', `float roughnessFactor=clamp(vPbr.x+(gG.r-.5)*.5*gw-gG.b*.15*vPbr.y+pCav*.25,.14,1.);
+          // 판금 모서리의 닳은 광택 (가까이 있을 때만)
+          { vec3 wn=normalize(vNormal); float cv=length(fwidth(wn))/max(1e-5,length(fwidth(vViewPosition))); float w=smoothstep(28.,95.,cv)*smoothstep(.010,.004,length(fwidth(vViewPosition)))*vPbr.y*step(pat,.5)*smoothstep(.3,.6,gG.g+.2); diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*1.5+.10,w*.6); }`)
+        .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vPbr.y*mix(1.,smoothstep(.2,.45,gG.r),gw*.5)*(1.-pCav*.5);')
+        .replace('#include <normal_fragment_maps>', `{ vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx); float dt=dot(sx,r1); vec3 g=sign(dt)*(dFdx(hB)*r1+dFdy(hB)*r2); float l=abs(dt); if(l>1e-12) normal=normalize(l*normal-clamp(g/l,-1.2,1.2)*l*${kind === 'char' ? '.9' : '.5'}); }`)
         .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance+=vColor.rgb*vPbr.z+uGlow*vPbr.z;
           totalEmissiveRadiance+=vec3(1.,.30,.12)*uHit*(.10+1.3*pow(1.-saturate(dot(normalize(vNormal),normalize(vViewPosition))),2.)); if(uDis>0.) totalEmissiveRadiance+=vec3(3.2,.9,.18)*(1.-smoothstep(0.,.07,dn-uDis*1.05));`);
       f = f.replace('#include <opaque_fragment>', `{ float rim=pow(1.-saturate(dot(normal,normalize(vViewPosition))),3.); outgoingLight+=rim*(gTorch*${kind === 'prop' ? '.12' : '.75'}+vec3(.02,.028,.05)${kind === 'prop' ? '*.2' : ''})*(diffuseColor.rgb*2.+.12); }\n#include <opaque_fragment>`);
