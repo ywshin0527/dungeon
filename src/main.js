@@ -1,0 +1,71 @@
+import './style.css';
+import * as THREE from 'three';
+import { bakeTextures } from './textures.js';
+import { initMaterials, makeEnv, G } from './materials.js';
+import { Post } from './post.js';
+import { FX } from './fx.js';
+import { UI } from './ui.js';
+import { Game } from './game.js';
+import { makeItem } from './items.js';
+import { audio } from './audio.js';
+import { clamp } from './util.js';
+
+const $ = (i) => document.getElementById(i), KEY = 'emberdeep-1', Q = new URLSearchParams(location.search);
+const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* 저장 불가 환경 */ } } };
+const fresh = () => { const w = { ...makeItem(1, 0, 'weapon'), kind: 'sword', name: '낡은 장검', atk: 12 }; return { v: 1, lvl: 1, xp: 0, gold: 60, stones: 3, potions: 3, floor: 1, best: 1, inv: [], eq: { weapon: w, helm: null, armor: { ...makeItem(1, 0, 'armor'), name: '낡은 사슬 갑옷', def: 9, hp: 14 }, ring: null } }; };
+const saved = store.get(KEY), opt = { q: 'auto', vol: 0.7, sens: 1, fps: false, ...store.get(KEY + '-opt') };
+let save = saved?.v === 1 ? saved : fresh(), mode = 'load', game, ui, post, renderer, fx, sun;
+const tick = () => new Promise((r) => setTimeout(r, 30));
+
+// ── 화질: 해상도만 단계적으로 조절해 프레임을 지킨다 ──
+const res = { scale: 1, acc: 0, n: 0, good: 0, cap: 1 };
+const PRE = { auto: [1.5, 4, 2048], high: [2, 4, 2048], mid: [1, 2, 1024], low: [0.7, 0, 1024] };
+function applyQ() { const [dpr, smp] = PRE[opt.q]; post.samples = smp; const pr = Math.min(devicePixelRatio || 1, dpr) * (opt.q === 'low' ? 0.75 : 1) * res.scale; renderer.setSize(innerWidth, innerHeight, false); post.resize(innerWidth * pr, innerHeight * pr); game.camera.aspect = innerWidth / innerHeight; game.camera.updateProjectionMatrix(); fx.uH.value = post.main.height * 0.95; }
+function adapt(ms) { if (opt.q !== 'auto' || document.hidden || ms > 200) return; res.acc += ms; if (++res.n < 50) return; const a = res.acc / res.n; res.acc = res.n = 0; if (a > 19.5 && res.scale > 0.5) { res.cap = Math.min(res.cap, res.scale * 0.97); res.scale = Math.max(0.5, res.scale * (a > 30 ? 0.75 : 0.88)); res.good = 0; applyQ(); } else if (a < 17.4 && res.scale < res.cap - 0.05 && ++res.good > 9) { res.good = 0; res.scale = Math.min(res.cap, res.scale * 1.1); applyQ(); } else if (a >= 17.4) res.good = 0; }
+
+async function boot() {
+  const cv = $('c'); renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'high-performance', stencil: false }); renderer.setPixelRatio(1);
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.setClearColor(0x0b0d14); renderer.info.autoReset = true;
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(59, innerWidth / innerHeight, 0.15, 80); await tick();
+  const small = opt.q === 'low' || renderer.capabilities.maxTextureSize < 8192 || Q.has('small'); const mats = initMaterials(bakeTextures(renderer, small ? 1024 : 2048)); scene.environment = makeEnv(renderer); scene.environmentIntensity = 0.42; await tick();
+  sun = new THREE.DirectionalLight(0x8fa8dc, 0.5); sun.castShadow = true; const S = sun.shadow; S.mapSize.set(PRE[opt.q][2], PRE[opt.q][2]); Object.assign(S.camera, { left: -13, right: 13, top: 13, bottom: -13, near: 1, far: 40 }); S.bias = -0.0006; S.normalBias = 0.045; S.radius = 2.5; scene.add(sun, sun.target); scene.add(new THREE.HemisphereLight(0x8490a4, 0x3a2c22, 0.26));
+  post = new Post(renderer); fx = new FX(scene); ui = new UI(); game = new Game(scene, camera, fx, ui, mats, save); ui.g = game; game.sun = sun; hooks(); applyQ(); await enter(save.floor, true); mode = 'title';
+  const b = $('b-start'); b.disabled = false; b.textContent = saved ? `${save.floor}층에서 이어하기` : '던전 입장'; $('b-new').hidden = !saved; let last = performance.now();
+  const loop = (now) => { requestAnimationFrame(loop); const ms = now - last; last = now; frame(clamp(ms / 1000, 0, 0.05), ms); }; requestAnimationFrame(loop);
+  if (Q.has('dev')) window.dbg = { game, ui, renderer, post, fx, scene, camera, frame, setMode: (m) => (mode = m), start, G, res, applyQ };
+}
+async function enter(floor, first) {
+  const f = $('fade'); f.textContent = first ? '던전을 짓는 중' : `지하 ${floor}층으로 내려가는 중`; f.style.opacity = 1; const prev = mode; mode = 'load'; await new Promise((r) => setTimeout(r, first ? 30 : 480)); save.floor = floor; game.load(floor); persist(); shadow(); game.camera.position.set(game.p.x, 2, game.p.z);
+  // 첫 프레임 끊김을 막기 위해 셰이더를 미리 컴파일. 숨겨 둔 이펙트까지 한 번 그린다
+  const hid = []; game.scene.traverse((o) => { if (!o.visible) { hid.push(o); o.visible = true; } }); await renderer.compileAsync(game.scene, game.camera).catch(() => {}); post.render(game.scene, game.camera); hid.forEach((o) => (o.visible = false)); game.update(0.016, first ? 'title' : 'play'); f.style.opacity = 0; mode = first ? 'title' : prev === 'title' ? 'title' : 'play';
+}
+function persist() { store.set(KEY, save); }
+function shadow() { // 그림자 맵을 텍셀 단위로 이동시켜 가장자리 떨림을 없앤다
+  const p = game.p, st = 26 / sun.shadow.mapSize.x, L = sun.position.set(5, 17, 3.5), len = L.length(), z = L.clone().divideScalar(len), x = new THREE.Vector3(0, 1, 0).cross(z).normalize(), y = z.clone().cross(x), c = new THREE.Vector3(p.x, 0, p.z); const a = Math.round(c.dot(x) / st) * st, b = Math.round(c.dot(y) / st) * st, d = c.dot(z); c.copy(x).multiplyScalar(a).addScaledVector(y, b).addScaledVector(z, d); sun.target.position.copy(c); sun.position.copy(c).addScaledVector(z, 20); sun.target.updateMatrixWorld();
+}
+let fc = 0, ft = 0;
+function frame(dt, ms = 16) {
+  if (mode === 'load') return; if (mode === 'pause' || mode === 'bag') { if (!frame.once) { post.render(game.scene, game.camera); frame.once = true; } return; } frame.once = false;
+  G.uTime.value = (G.uTime.value + dt) % 3600; game.update(dt, mode); if (mode === 'load') return; shadow(); if (mode === 'play') ui.update(game, dt); const u = post.out.uniforms, low = mode === 'play' && !game.p.dead ? Math.max(0, 0.3 - game.p.hp / game.p.s.hp) * 1.6 : 0; u.hurt.value = Math.min(0.75, ui.hurt * 0.55 + low); u.heal.value = ui.heal * 0.5; post.render(game.scene, game.camera); adapt(ms);
+  if (opt.fps && (ft += ms, ++fc >= 30)) { $('fps').textContent = `${Math.round(1000 * fc / ft)} FPS, 렌더 해상도 ${post.main.width}×${post.main.height}`; fc = ft = 0; }
+}
+
+// ── 입력 ────────────────────────────────────
+let locked = false, soft = false;
+const grab = () => { try { const r = $('c').requestPointerLock({ unadjustedMovement: true }); r?.catch?.((e) => { if (e.name === 'NotSupportedError') $('c').requestPointerLock()?.catch?.(() => (soft = true)); else soft = true; }); } catch { soft = true; } };
+function start() { audio.init(); audio.setVol(opt.vol); $('title').hidden = true; $('hud').hidden = false; mode = 'play'; game.cam.x = game.p.x; game.cam.z = game.p.z; $('c').focus?.(); }
+function pause() { if (mode !== 'play' || game.p.dead) return; mode = 'pause'; $('pause').hidden = false; document.exitPointerLock?.(); game.keys = {}; }
+function resume() { $('pause').hidden = true; mode = 'play'; grab(); }
+function hooks() {
+  game.persist = persist; game.onBag = (o) => { if (o) { mode = 'bag'; game.keys = {}; document.exitPointerLock?.(); } else { mode = 'play'; persist(); grab(); } };
+  game.onDescend = () => { enter(save.floor + 1); }; game.onDeath = () => { const l = Math.round(save.gold * 0.1); save.gold -= l; persist(); setTimeout(() => { document.exitPointerLock?.(); $('dead').querySelector('p').textContent = `골드 ${l.toLocaleString()}을 잃었습니다. 장비와 레벨은 그대로 남습니다. 가방에서 장비를 강화하고 다시 도전하세요.`; $('dead').hidden = false; }, 1500); };
+  $('b-start').onclick = () => { start(); grab(); }; $('b-new').onclick = async () => { save = fresh(); game.save = save; game.dress(true); mode = 'play'; start(); grab(); await enter(1); }; $('b-res').onclick = resume; const again = async () => { $('dead').hidden = $('pause').hidden = true; mode = 'play'; save.potions = Math.max(3, save.potions); grab(); await enter(save.floor); }; $('b-re').onclick = again; $('b-quit').onclick = again;
+  $('o-q').value = opt.q; $('o-v').value = opt.vol; $('o-s').value = opt.sens; $('o-f').checked = opt.fps; const so = () => store.set(KEY + '-opt', opt); $('o-q').onchange = (e) => { opt.q = e.target.value; res.scale = res.cap = 1; const m = PRE[opt.q][2]; sun.shadow.mapSize.set(m, m); sun.shadow.map?.dispose(); sun.shadow.map = null; applyQ(); frame.once = false; so(); }; $('o-v').oninput = (e) => { opt.vol = +e.target.value; audio.setVol(opt.vol); so(); }; $('o-s').oninput = (e) => { opt.sens = +e.target.value; so(); }; $('o-f').onchange = (e) => { opt.fps = e.target.checked; if (!opt.fps) $('fps').textContent = ''; so(); };
+  addEventListener('keydown', (e) => { if (['Tab', 'Space', 'ArrowUp', 'ArrowDown'].includes(e.code) && mode !== 'pause' && mode !== 'title') e.preventDefault(); if (e.repeat) return; const c = e.code; if (mode === 'bag') { if (['KeyI', 'Tab', 'Escape'].includes(c)) ui.close(); return; } if (mode === 'pause') { if (c === 'Escape') resume(); return; } if (mode !== 'play') return; game.keys[c] = true; const m = { Space: 'roll', KeyQ: 'q', KeyR: 'r', KeyF: 'potion', Digit1: 'potion', KeyE: 'use' }[c]; if (m) game.press[m] = true; if (c === 'KeyT') game.lock ? (game.lock = null) : game.findLock(); if ((c === 'KeyI' || c === 'Tab') && !game.p.dead) ui.openBag(); if (c === 'Escape' && !locked) pause(); });
+  addEventListener('keyup', (e) => { game.keys[e.code] = false; }); addEventListener('blur', () => { game.keys = {}; });
+  $('c').addEventListener('mousedown', (e) => { if (mode !== 'play') return; if (!locked && !soft) { grab(); return; } if (e.button === 0) { game.press.atk = true; game.keys.atkHold = true; } if (e.button === 2) game.press.heavy = true; if (e.button === 1) { e.preventDefault(); game.lock ? (game.lock = null) : game.findLock(); } }); addEventListener('mouseup', (e) => { if (e.button === 0) game.keys.atkHold = false; }); addEventListener('contextmenu', (e) => e.preventDefault());
+  addEventListener('mousemove', (e) => { if (mode !== 'play' || (!locked && !soft) || game.lock) return; const s = 0.0023 * opt.sens; game.cam.yaw -= clamp(e.movementX, -220, 220) * s; game.cam.pitch += clamp(e.movementY, -160, 160) * s * 0.85; });
+  document.addEventListener('pointerlockchange', () => { const was = locked; locked = !!document.pointerLockElement; if (was && !locked && mode === 'play') pause(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); if (mode !== 'load') persist(); } }); addEventListener('pagehide', persist); let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { applyQ(); frame.once = false; }, 120); });
+  $('c').addEventListener('webglcontextlost', (e) => { e.preventDefault(); $('fade').textContent = '그래픽 장치가 초기화되었습니다. 페이지를 새로고침해 주세요.'; $('fade').style.opacity = 1; mode = 'load'; });
+}
+boot().catch((e) => { console.error(e); $('fade').style.opacity = 1; $('fade').textContent = 'WebGL2를 사용할 수 없습니다. 브라우저의 하드웨어 가속을 켜고 다시 열어 주세요.'; });
