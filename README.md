@@ -1,5 +1,7 @@
 # 잿불의 심연 (Emberdeep)
 
+바로 하기: https://ywshin0527.github.io/dungeon/
+
 브라우저에서 실행하는 3D 던전 액션 RPG입니다. Three.js(WebGL2)로 만들었고, 외부 모델·텍스처·음원 파일 없이 모두 코드로 생성합니다.
 
 ## 실행
@@ -7,7 +9,7 @@
 ```bash
 npm install
 npm run dev      # 개발 서버
-npm run build    # dist/index.html 파일 하나로 빌드
+npm run build    # dist/index.html로 빌드하고 최상위 index.html(GitHub Pages가 배포)로 복사
 ```
 
 ## 조작
