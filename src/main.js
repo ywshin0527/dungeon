@@ -15,8 +15,8 @@ const $ = (i) => document.getElementById(i), KEY = 'emberdeep-1', Q = new URLSea
 const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* 저장 불가 환경 */ } } };
 const fresh = () => { const w = { ...makeItem(1, 0, 'weapon'), kind: 'sword', name: '낡은 장검', atk: 12 }; return { v: 1, lvl: 1, xp: 0, gold: 60, stones: 3, potions: 3, floor: 1, best: 1, inv: [], eq: { weapon: w, helm: null, armor: { ...makeItem(1, 0, 'armor'), name: '낡은 사슬 갑옷', def: 9, hp: 14 }, ring: null } }; };
 const saved = store.get(KEY), opt = { q: 'auto', vol: 0.7, sens: 1, fps: false, ...store.get(KEY + '-opt') };
-// 무기 6종을 바로 써 볼 수 있도록 한 번만 지급 (기존 저장 데이터 포함)
-const withKit = (s) => { if (!s.kit) { s.kit = 1; for (const k in WEAPONS) if (s.eq.weapon?.kind !== k) s.inv.push({ ...makeItem(s.floor, 0, 'weapon', k), keep: 1 }); } return s; };
+// 무기 10종을 바로 써 볼 수 있도록 한 번만 지급 (기존 저장 데이터 포함)
+const withKit = (s) => { if ((s.kit ?? 0) < 2) { s.kit = 2; for (const k in WEAPONS) if (s.eq.weapon?.kind !== k && !s.inv.some((i) => i.kind === k)) s.inv.push({ ...makeItem(s.floor, 0, 'weapon', k), keep: 1 }); } return s; };
 let save = withKit(saved?.v === 1 ? saved : fresh()), mode = 'load', game, ui, post, renderer, fx, sun;
 const tick = () => new Promise((r) => setTimeout(r, 30));
 

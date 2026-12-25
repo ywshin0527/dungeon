@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { clip } from './rig.js';
 import { audio } from './audio.js';
+import { rockGeo } from './monsters.js';
 import { rand, clamp, lerp, TAU } from './util.js';
 
 const HP = Math.PI / 2, dx = Math.sin, dz = Math.cos;
@@ -38,6 +39,26 @@ export const ULTS = {
     E.push([1.72, () => { const e = g.targets(16, 0.5)[0], R = Math.min(reach(), e ? Math.hypot(e.x - p.x, e.z - p.z) : 8), x = p.x + dx(p.yaw) * R, z = p.z + dz(p.yaw) * R; for (let i = 0; i < 6; i++) g.fx.bolt(x + rand(-3, 3), 6.5, z + rand(-3, 3), x, 0.1, z, c, 0.3); g.ultHit(x, z, 5, 4.2, 12); g.blast(x, z, 5.5, c, 80); g.shake(1); }]);
     return { D: 2.1, E, tick: (t, dt) => { const e = g.targets(15, 1.2)[0]; if (e && t > 0.5 && t < 1.6) { let a = Math.atan2(e.x - p.x, e.z - p.z) - p.yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); p.yaw += clamp(a, -1.4 * dt, 1.4 * dt); } } };
   },
+  // 낫: 거대한 낫 네 자루가 돌며 수확
+  harvest(g, p, c) {
+    const w = g.weapon('scythe', c, 2.5), E = [[0.05, () => { p.rig.play(clip('roar', 0.3, 0.3, 1.6)); for (let i = 0; i < 4; i++) g.addFall({ geo: w.geo, scale: 3.4, x: p.x, z: p.z, T: 2.35, stay: 0.01, move: (m, t) => { const a = i * HP + t * 7.5, k = Math.min(1, t * 3); m.position.set(p.x + dx(a) * 1.4 * k, 1.1, p.z + dz(a) * 1.4 * k); m.rotation.set(0, a, HP); m.scale.setScalar(0.5 + 2.9 * k); } }); }]];
+    for (let i = 0; i < 15; i++) E.push([0.35 + i * 0.13, () => { audio.play(i % 2 ? 'swing' : 'heavy'); g.ultHit(p.x, p.z, 5.6, 0.95, 1.2); g.fx.decal(1, p.x, p.z, 6, 0.3, c, { i: 0.5 }); }]); E.push([2.4, () => { g.ultHit(p.x, p.z, 7, 4, 12); g.blast(p.x, p.z, 7.5, c, 90); g.shake(0.9); for (let i = 0; i < 8; i++) g.fireOwn('orb', i / 8 * TAU, { dmg: 0.6, poise: 1, seek: true, v: 9, life: 2, ult: true }); }]); return { D: 2.6, E, tick: (t, dt, mx, mz) => [mx * 3.4, mz * 3.4] };
+  },
+  // 지팡이: 유성우
+  cataclysm(g, p, c) {
+    const E = [[0.05, () => p.rig.play(clip('cast', 0.4, 0.2, 1.7))]]; for (let i = 0; i < 16; i++) E.push([0.4 + i * 0.09, () => { const L = g.targets(14), e = L.length ? L[i % L.length] : null, a = rand(0, TAU), [x, z] = e ? [e.x + rand(-0.9, 0.9), e.z + rand(-0.9, 0.9)] : g.spot(p.x + dx(a) * rand(2, 7), p.z + dz(a) * rand(2, 7)); g.meteor(x, z, 0.95, 2.4, 1.2, 1.5, 0.32, true); }]);
+    E.push([1.85, () => { const e = g.targets(14)[0], [x, z] = e ? [e.x, e.z] : g.spot(p.x + dx(p.yaw) * 5, p.z + dz(p.yaw) * 5); g.meteor(x, z, 6, 6.5, 4, 16, 0.5, true); }]); return { D: 2.35, E };
+  },
+  // 활: 불사조 다섯 마리
+  phoenix(g, p, c) {
+    const E = [[0.05, () => { const e = g.targets(16)[0]; if (e) p.yaw = Math.atan2(e.x - p.x, e.z - p.z); p.rig.play(clip('bow', 0.75, 0.08, 0.2)); g.fx.decal(3, p.x, p.z, 3, 1, c); }]];
+    for (let i = 0; i < 5; i++) E.push([0.85 + i * 0.2, () => { const e = g.targets(16, 1.4)[0]; if (e) p.yaw = Math.atan2(e.x - p.x, e.z - p.z); p.rig.play(clip('bow', 0.03, 0.05, 0.12)); for (const o of [0, 1]) { const m = g.fx.orb(o ? 0xffe0a0 : c, o ? 1.6 : 4.4, !o); if (!m) continue; m.rotation.order = 'YXZ'; m.rotation.set(-0.7, p.yaw + Math.PI, 0); if (!o) g.shots.push({ m, wave: true, own: true, ult: true, x: p.x, z: p.z, y: 1.3, yaw: p.yaw, v: 22, life: 0.85, r: 2, dmg: 3.7, poise: 6, hits: new Set(), c }); else m.visible = false; } g.blast(p.x, p.z, 2, c, 16); g.boomLight(p.x, 1.4, p.z, c, 80); audio.play('fire'); audio.play('bow'); g.shake(0.5); }]); return { D: 1.95, E };
+  },
+  // 건틀릿: 20연타 뒤 마무리
+  hundred(g, p, c) {
+    const E = []; for (let i = 0; i < 20; i++) E.push([0.25 + i * 0.075, () => { const e = g.targets(9)[0]; if (e) { p.yaw = Math.atan2(e.x - p.x, e.z - p.z); const d = Math.hypot(e.x - p.x, e.z - p.z) - e.r - 1; p.ultD = Math.max(0, d); } else p.ultD = 0; p.rig.play(clip(i % 2 ? 'punchL' : 'punchR', 0.015, 0.04, 0.1)); audio.play('swing'); g.ultHit(p.x + dx(p.yaw) * 1.4, p.z + dz(p.yaw) * 1.4, 1.9, 0.72, 0.9); for (let k = 0; k < 2; k++) g.fx.burst(p.x + dx(p.yaw) * rand(1, 2), rand(0.7, 1.7), p.z + dz(p.yaw) * rand(1, 2), 6, c, { speed: 4, life: 0.25 }); g.boomLight(p.x + dx(p.yaw), 1.3, p.z + dz(p.yaw), c, 34); }]);
+    E.push([1.8, () => { p.ultD = 0; p.rig.play(clip('punchR', 0.22, 0.07, 0.4)); audio.play('roar'); }], [2.05, () => { const x = p.x + dx(p.yaw) * 2, z = p.z + dz(p.yaw) * 2; g.ultHit(x, z, 4.6, 5.5, 20); g.blast(x, z, 5.5, c, 90); g.shake(1); g.fireOwn('orb', p.yaw, { dmg: 1.5, poise: 4, pierce: true, size: 3.4, v: 19, life: 0.7, ult: true }); }]); return { D: 2.35, E, tick: () => { const v = Math.min(18, (p.ultD ?? 0) * 12); p.ultD = Math.max(0, (p.ultD ?? 0) - v / 60); return [dx(p.yaw) * v, dz(p.yaw) * v]; } };
+  },
   // 망치: 집채만 한 망치를 내리친다
   colossus(g, p, c) {
     const S = 7.5, w = g.weapon('hammer', c, 2.5); let X = 0, Z = 0;
@@ -60,12 +81,13 @@ export const ultMixin = {
   free(x, z) { const o = { x, z, r: 0.38 }; this.collide(o, 0, 0); return Math.hypot(o.x - x, o.z - z) < 0.02 && !this.d.solid(Math.floor(x / 2), Math.floor(z / 2)) && this.los(this.p.x, this.p.z, x, z); },
   spot(x, z) { const o = { x: this.p.x, z: this.p.z, r: 0.5 }; for (let i = 0; i < 8; i++) this.collide(o, (x - this.p.x) / 8, (z - this.p.z) / 8); return [o.x, o.z]; },
   ultHit(x, z, r, m, po, crit) { const p = this.p; let n = 0; for (const e of this.enemies) if (e.hp > 0 && Math.hypot(e.x - x, e.z - z) < r + e.r && this.los(x, z, e.x, e.z)) { this.damage(e, m, po, Math.atan2(e.x - p.x, e.z - p.z), true, { ult: true, crit }); n++; } if (n) this.hitstop(0.035); return n; },
+  meteor(x, z, m, r, scale, po, T, ult) { const c = this.p.wd.color; this.fx.decal(3, x, z, r * 0.9, T + 0.1, c); this.addFall({ geo: rockGeo(), scale, x, z, y0: 12, y1: scale * 0.3, T, stay: 0.5, rot: [rand(0, 3), rand(0, 6), 0], c, land: () => { if (ult) this.ultHit(x, z, r, m, po); else this.areaHit(x, z, r, m, po, new Set()); this.blast(x, z, r * 1.15, c, ult && scale < 2 ? 18 : 40); this.shake(scale > 2 ? 1 : 0.25); } }); },
   // 하늘에서 떨어지거나 포물선으로 나는 큰 물체
   addFall(o) { const m = new THREE.Mesh(o.geo, this.mats.prop); m.scale.setScalar(o.scale ?? 1); m.castShadow = true; m.rotation.order = 'YXZ'; m.rotation.set(...(o.rot ?? [0, 0, 0])); m.visible = false; this.scene.add(m); this.falls.push({ ...o, m, t: 0 }); },
   updateFalls(dt) {
     for (let i = this.falls.length - 1; i >= 0; i--) { const f = this.falls[i], m = f.m; f.t += dt; const k = Math.min(1, f.t / f.T), a = f.t - f.T; m.visible = true;
-      if (f.x0 != null) { m.position.set(lerp(f.x0, f.x, k), lerp(f.y0, f.y1, k) + Math.sin(k * Math.PI) * 2.6, lerp(f.z0, f.z, k)); if (k < 1) { m.rotation.x += dt * 7; m.rotation.z += dt * 4; } } else m.position.set(f.x, lerp(f.y0, f.y1, k * k) - Math.max(0, a - f.stay * 0.6) * (f.scale ?? 1) * 2.2, f.z);
-      if (f.swing) m.rotation.x = f.swing * (1 - k ** 3.2); if (k < 1 && f.c) this.fx.burst(m.position.x, m.position.y, m.position.z, 1, f.c, { speed: 1, life: 0.4, size: 0.25, g: 0 }); if (k >= 1 && !f.done) { f.done = true; f.land?.(); } if (a > f.stay) { m.removeFromParent(); this.falls.splice(i, 1); } }
+      if (f.move) f.move(m, f.t); else if (f.x0 != null) { m.position.set(lerp(f.x0, f.x, k), lerp(f.y0, f.y1, k) + Math.sin(k * Math.PI) * 2.6, lerp(f.z0, f.z, k)); if (k < 1) { m.rotation.x += dt * 7; m.rotation.z += dt * 4; } } else m.position.set(f.x, lerp(f.y0, f.y1, k * k) - Math.max(0, a - f.stay * 0.6) * (f.scale ?? 1) * 2.2, f.z);
+      if (f.swing) m.rotation.x = f.swing * (1 - k ** 3.2); if (k < 1 && f.c && !f.move) this.fx.burst(m.position.x, m.position.y, m.position.z, 1, f.c, { speed: 1, life: 0.4, size: 0.25, g: 0 }); if (k >= 1 && !f.done) { f.done = true; f.land?.(); } if (a > f.stay) { m.removeFromParent(); this.falls.splice(i, 1); } }
   },
   // 플레이어 능력치와 무관한 피해 (폭사체 폭발)
   raw(e, v) { if (e.hp <= 0 || e.invul) return; e.hp -= v; e.hit = 1; e.showT = 4; this.ui.dmg(e.x, (e.def.h ?? 1.15) + 0.7, e.z, v); if (e.state === 'idle') this.wake(e); if (e.hp <= 0) this.kill(e, e.yaw + Math.PI); },

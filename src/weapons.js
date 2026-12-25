@@ -16,6 +16,12 @@ POSE.toss = { w: { ...POSE.over.w, shL: [-1.4, 0.2, 0], elL: [-0.2, 0, 0] }, h: 
 const a = (pose, tw, ta, tr, dmg, reach, arc, step, cost, poise, o = {}) => ({ c: clip(pose, tw, ta, tr), dmg, reach, arc, step, cost, poise, ...o });
 const G1 = [[-0.35, -0.15, -0.24], [-0.95, 0, 0], [0.4, 0, 0], [-0.25, 0.1, 0.28], [-0.7, -0.5, 0], [0, 0, 0]];
 
+const HR = (o, h) => ({ ...o, haR: h, haL: h });
+POSE.punchR = { w: HR(POSE.thrust.w, [0, 0, 0]), h: { ...HR(POSE.thrust.h, [0, 0, 0]), shL: [-0.7, 0, 0.25], elL: [-1.9, 0, 0] } };
+POSE.punchL = mirror(POSE.punchR);
+POSE.upper = { w: { ...POSE.punchR.w, spine: [0.4, -0.4, 0], shR: [0.2, -0.1, -0.2], elR: [-1.2, 0, 0], lift: -0.08 }, h: { ...POSE.punchR.h, spine: [-0.2, 0.3, 0], shR: [-2.7, 0.1, 0], elR: [-0.5, 0, 0], lift: 0.18 } };
+const F2 = [[-0.75, -0.25, -0.2], [-1.7, 0, 0], [0, 0, 0], [-0.75, 0.25, 0.2], [-1.7, 0, 0], [0, 0, 0]];
+
 export const WEAPONS = {
   sword: {
     name: '장검', atk: 12, color: 0xff7a28, css: '#ff9a4a', style: '균형 잡힌 3연속 베기', passive: ['반격', '완벽 회피 뒤 3초 안에 맞히면 피해가 70% 늘어납니다.'], guard: G1,
@@ -53,5 +59,46 @@ export const WEAPONS = {
     heavy: a('over', 0.62, 0.11, 0.55, 3, 3, 0.9, 5.5, 32, 11, { big: true, slam: 3.2 }),
     ult: { id: 'colossus', name: '천신의 망치', desc: '집채만 한 망치로 내리쳐 모든 자세를 무너뜨립니다.' },
     q: { id: 'quake', name: '지진', cd: 8, desc: '주위 5m의 땅을 울려 적의 자세를 크게 깎습니다.' }, r: { id: 'storm', name: '천둥 심판', cd: 13, desc: '주위 적에게 벼락을 7번 떨어뜨립니다.' } },
+  scythe: {
+    name: '낫', atk: 13, color: 0x3fe0c0, css: '#6df0d4', style: '가장 넓게 휩쓰는 수확', passive: ['영혼 수확', '체력 35% 이하인 적에게 피해 +50%, 처치하면 체력을 4% 회복합니다.'], guard: [[-0.4, -0.25, -0.28], [-1.2, 0, 0], [0.3, 0, 0], [-0.55, -0.2, 0.2], [-0.9, 0, 0], [0, 0, 0]],
+    combo: [a('slashR', 0.19, 0.13, 0.38, 1.05, 3.3, 1.75, 3, 11, 1.4), a('slashL', 0.18, 0.13, 0.38, 1.1, 3.3, 1.75, 3, 11, 1.4), a('spin', 0.24, 0.16, 0.42, 1.65, 3.5, 3.2, 3, 15, 2.4, { big: true })],
+    heavy: a('spin', 0.48, 0.16, 0.5, 2.9, 3.9, 3.2, 4, 28, 4.5, { big: true }),
+    ult: { id: 'harvest', name: '사신의 만찬', desc: '거대한 낫 네 자루가 주위를 돌며 모두 베어 냅니다.' },
+    q: { id: 'reap', name: '사슬 수확', cd: 7, desc: '앞쪽 8m 안의 적을 끌어와 벱니다.' }, r: { id: 'souls', name: '떠도는 영혼', cd: 10, desc: '적을 쫓아가는 영혼 7개를 풀어 놓습니다.' } },
+  staff: {
+    name: '지팡이', atk: 11, color: 0x5a8cff, css: '#8fb0ff', range: 13, style: '멀리서 쏘는 마력탄', passive: ['마력 순환', '마력탄이 맞을 때마다 기술 대기 시간이 0.35초 줄어듭니다.'], guard: [[-0.45, -0.1, -0.22], [-1.0, 0, 0], [0.1, 0, 0], [-0.3, 0.1, 0.3], [-0.9, -0.4, 0], [0, 0, 0]],
+    combo: [a('slashR', 0.17, 0.09, 0.28, 1.05, 9, 0.4, 0.6, 7, 0.9, { fire: 'orb' }), a('slashL', 0.16, 0.09, 0.28, 1.05, 9, 0.4, 0.6, 7, 0.9, { fire: 'orb' }), a('over', 0.27, 0.1, 0.36, 0.75, 9, 0.4, 0.6, 11, 1, { fire: 'orb', n: 3, big: true })],
+    heavy: a('over', 0.55, 0.1, 0.45, 2.2, 9, 0.4, 0, 26, 4, { fire: 'orb', size: 1.8, blow: 2.6, big: true }),
+    ult: { id: 'cataclysm', name: '별의 종말', desc: '유성우 16발에 이어 거대한 운석이 떨어집니다.' },
+    q: { id: 'nova', name: '빙결 파동', cd: 8, desc: '주위 5m의 적을 밀어내고 1.4초 동안 얼립니다.' }, r: { id: 'meteor', name: '운석 소환', cd: 10, desc: '적에게 운석 세 개를 떨어뜨립니다.' } },
+  bow: {
+    name: '활', atk: 12, color: 0x7dff6a, css: '#a5f58f', range: 15, hand: 'L', style: '빠르고 정확한 원거리 사격', passive: ['저격', '멀리 있는 적일수록 피해가 늘어납니다. (최대 +50%)'], guard: [[-0.4, 0, -0.15], [-0.9, 0, 0], [0.3, 0, 0], [-0.7, 0.1, 0.2], [-0.5, 0, 0], [0.4, 0, 0]],
+    combo: [a('bow', 0.22, 0.06, 0.24, 1.15, 9, 0.4, 0, 7, 0.9, { fire: 'arrow' }), a('bow', 0.2, 0.06, 0.24, 1.15, 9, 0.4, 0, 7, 0.9, { fire: 'arrow' }), a('bow', 0.32, 0.06, 0.32, 0.8, 9, 0.4, 0, 11, 1, { fire: 'arrow', n: 3, big: true })],
+    heavy: a('bow', 0.6, 0.06, 0.4, 3.1, 9, 0.4, 0, 24, 4, { fire: 'arrow', pierce: true, size: 1.7, big: true }),
+    ult: { id: 'phoenix', name: '불사조의 화살', desc: '모든 것을 꿰뚫는 불사조 다섯 마리를 쏘아 보냅니다.' },
+    q: { id: 'hop', name: '도약 사격', cd: 5, desc: '뒤로 뛰며 화살 5발을 쏩니다. 뛰는 동안 무적입니다.' }, r: { id: 'rain', name: '화살비', cd: 10, desc: '넓은 범위에 화살을 쏟아붓습니다.' } },
+  fist: {
+    name: '건틀릿', atk: 10, color: 0xff9a2a, css: '#ffb45c', hand: 'B', style: '쉴 새 없이 몰아치는 연타', passive: ['연격', '연속으로 맞힐수록 피해가 4%씩, 최대 40%까지 늘어납니다.'], guard: F2,
+    combo: [a('punchR', 0.07, 0.06, 0.22, 0.72, 2.2, 0.95, 3.5, 5, 0.9), a('punchL', 0.06, 0.06, 0.22, 0.72, 2.2, 0.95, 3.5, 5, 0.9), a('punchR', 0.06, 0.06, 0.22, 0.76, 2.2, 0.95, 3.5, 5, 0.9), a('punchL', 0.06, 0.06, 0.22, 0.76, 2.2, 0.95, 3.5, 5, 0.9), a('upper', 0.14, 0.08, 0.32, 1.8, 2.3, 1, 4, 9, 3.2, { big: true })],
+    heavy: a('punchR', 0.36, 0.08, 0.38, 3.1, 2.7, 1, 11, 22, 6, { big: true }),
+    ult: { id: 'hundred', name: '백열권', desc: '눈에 보이지 않는 속도로 20번 때리고 크게 날려 버립니다.' },
+    q: { id: 'ki', name: '기공파', cd: 6, desc: '적을 꿰뚫는 기의 덩어리를 쏩니다.' }, r: { id: 'flurry', name: '난타', cd: 9, desc: '짧은 순간에 10번 연속으로 때립니다.' } },
 };
-export const wdef = (it) => WEAPONS[it?.kind] ?? WEAPONS.sword;
+for (const k in WEAPONS) WEAPONS[k].kind = k;
+
+// 속성: 색과 추가 효과. 고급 등급부터 붙는다
+export const ELEMENTS = {
+  fire: { name: '화염', color: 0xff5a1a, css: '#ff7a3c', desc: '맞은 적이 3초 동안 불탑니다.' },
+  ice: { name: '서리', color: 0x7fdcff, css: '#9ce6ff', desc: '맞은 적이 느려지고, 5번 맞으면 얼어붙습니다. 군주는 느려지기만 합니다.' },
+  volt: { name: '번개', color: 0x8c9cff, css: '#aab6ff', desc: '4번 맞힐 때마다 주위 적 3명에게 번개가 튑니다.' },
+  venom: { name: '맹독', color: 0x86f03a, css: '#a4f266', desc: '독이 8번까지 쌓이며 4초 동안 피해를 줍니다.' },
+  abyss: { name: '심연', color: 0xb03cff, css: '#c778ff', desc: '준 피해의 3%만큼 체력을 회복합니다.' },
+  holy: { name: '신성', color: 0xffe9a0, css: '#fff0b8', desc: '치명타가 빛으로 터져 주위 적에게도 피해를 줍니다.' },
+};
+const EK = Object.keys(ELEMENTS), N = (t) => Object.fromEntries(t.split(',').map((n, i) => [EK[i], n]));
+export const UNIQUE = {
+  sword: N('업화검,서릿발,낙뢰검,독사의 혀,밤의 송곳니,여명'), great: N('용암 참마검,빙하 절단검,천둥 파쇄검,역병의 대검,거인의 무덤,심판의 대검'), dual: N('쌍둥이 불꽃,서리 송곳니,전광석화,전갈의 집게,그림자 자매,해와 달'),
+  axe: N('화산 도끼,빙벽 도끼,벼락 도끼,썩은 이빨,피의 계약,성전사의 도끼'), spear: N('불사조의 깃,고드름 창,뇌룡의 뿔,독침창,심연의 촉수,빛의 기둥'), hammer: N('용광로 망치,만년설 망치,천둥 망치,역병의 종,별을 삼킨 망치,대성당의 종'),
+  scythe: N('잿불 낫,겨울의 수확,폭풍의 낫,말벌 낫,영혼 포식자,천사의 낫'), staff: N('화룡의 지팡이,눈보라 지팡이,벼락 지팡이,늪지 지팡이,공허의 눈,별빛 지팡이'), bow: N('불새 활,설원의 활,폭풍의 활,독거미 활,그믐달 활,은하수 활'), fist: N('용의 주먹,빙결 권갑,뇌전 권갑,두꺼비 권갑,악마의 손,수호자의 손') };
+// 장비한 무기의 정의에 속성 색을 입힌다
+export const wdef = (it) => { const w = WEAPONS[it?.kind] ?? WEAPONS.sword, e = ELEMENTS[it?.el]; return e ? { ...w, color: e.color, css: e.css, el: it.el } : w; };

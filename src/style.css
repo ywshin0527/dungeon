@@ -70,3 +70,6 @@ select{font:16px "IBM Plex Sans KR",sans-serif;background:#2a1e18;color:var(--in
 #cut{position:absolute;inset:0;opacity:0;display:grid;place-items:center;background:radial-gradient(circle,#0000 30%,#000c)}#cut h2{margin-top:-24vh;font-size:76px;font-weight:900;color:#fff;letter-spacing:.06em;white-space:nowrap;text-shadow:0 0 18px var(--w),0 0 46px var(--w),0 3px 6px #000}
 #cut.pop{animation:cutb 1.5s both}#cut.pop h2{animation:cuth 1.5s both}@keyframes cutb{0%{opacity:0}10%,70%{opacity:1}to{opacity:0}}@keyframes cuth{0%{transform:scale(2.4) skewX(-14deg)}14%{transform:scale(1)}to{transform:scale(1.06)}}
 @media(max-width:900px){#cut h2{font-size:44px}}@media(prefers-reduced-motion:reduce){.sk.ult.on,#cut.pop h2{animation:none}}
+.ic em{position:absolute;left:4px;top:4px;width:9px;height:9px;border-radius:50%;box-shadow:0 0 6px #000}.ic{position:relative}
+.gr{max-height:min(56vh,480px);overflow-y:auto;align-content:start}
+.inv.cx{grid-template-columns:1fr minmax(250px,320px)}.cx table{width:100%;border-spacing:4px}.cx th{font-size:14px;white-space:nowrap;padding:2px 4px}.cx td{padding:0}.cx td button{width:100%;height:46px;padding:0;display:grid;place-items:center;background:#0e0a09;border:1px solid var(--ln)}.cx td button.sel{border-color:#ffd98a}.cx td svg{width:28px;height:28px}.cx .un{color:#4a3f36!important}
