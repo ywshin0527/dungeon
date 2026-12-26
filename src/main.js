@@ -76,8 +76,11 @@ function frame(dt, ms = 16) {
 }
 
 // ── 입력 ────────────────────────────────────
-let locked = false, soft = false, tc;
-const grab = () => { if (isTouch()) { fullscreen(); return; } try { const r = $('c').requestPointerLock({ unadjustedMovement: true }); r?.catch?.((e) => { if (e.name === 'NotSupportedError') $('c').requestPointerLock()?.catch?.(() => (soft = true)); else soft = true; }); } catch { soft = true; } };
+// 평소에는 커서가 보이고 우클릭을 누른 채 끌면 시점이 돈다. 시점 고정(Ctrl) 중에는 커서를 가두고 늘 돈다
+let locked = false, freed = false, drag = null, tc;
+const lockCur = () => { const c = $('c'); try { c.requestPointerLock({ unadjustedMovement: true })?.catch?.((e) => { if (e.name === 'NotSupportedError') c.requestPointerLock()?.catch?.(() => {}); }); } catch { /* 가두지 못해도 끌기로 돌릴 수 있다 */ } };
+const free = () => { if (document.pointerLockElement) { freed = true; document.exitPointerLock(); } };
+const grab = () => { if (isTouch()) fullscreen(); else if (game.sl) lockCur(); };
 function start() { audio.init(); audio.setVol(opt.vol); $('title').hidden = true; $('hud').hidden = false; mode = 'play'; game.cam.x = game.p.x; game.cam.z = game.p.z; $('c').focus?.(); }
 function pause() { if (mode !== 'play' || game.p.dead) return; mode = 'pause'; $('pause').hidden = false; document.exitPointerLock?.(); game.keys = {}; tc.reset(); }
 function resume() { $('pause').hidden = true; mode = 'play'; grab(); }
@@ -87,13 +90,28 @@ function hooks() {
   game.onDescend = () => { enter(save.floor + 1); }; game.onDeath = () => { const l = Math.round(save.gold * 0.1); save.gold -= l; persist(); setTimeout(() => { document.exitPointerLock?.(); $('dead').querySelector('p').textContent = `골드 ${l.toLocaleString()}을 잃었습니다. 장비와 레벨은 그대로 남습니다. 가방에서 장비를 강화하고 다시 도전하세요.`; $('dead').hidden = false; }, 1500); };
   $('b-start').onclick = () => { start(); grab(); }; $('b-new').onclick = async () => { save = withKit(fresh()); game.save = save; game.dress(true); mode = 'play'; start(); grab(); await enter(1); }; $('b-res').onclick = resume; const again = async () => { $('dead').hidden = $('pause').hidden = true; mode = 'play'; save.potions = Math.max(3, save.potions); grab(); await enter(save.floor); }; $('b-re').onclick = again; $('b-quit').onclick = again;
   $('o-q').value = opt.q; $('o-v').value = opt.vol; $('o-s').value = opt.sens; $('o-f').checked = opt.fps; const so = () => store.set(KEY + '-opt', opt); $('o-q').onchange = (e) => { opt.q = e.target.value; opt.lite = false; const need = MOBILE ? opt.q !== 'high' : opt.q === 'low'; if (need !== L) { so(); persist(); location.reload(); return; } res.scale = res.cap = 1; if (L) { applyQ(); frame.once = false; so(); return; } const m = PRE[opt.q][2]; sun.shadow.mapSize.set(m, m); sun.shadow.map?.dispose(); sun.shadow.map = null; applyQ(); frame.once = false; so(); }; $('o-v').oninput = (e) => { opt.vol = +e.target.value; audio.setVol(opt.vol); so(); }; $('o-s').oninput = (e) => { opt.sens = +e.target.value; so(); }; $('o-f').onchange = (e) => { opt.fps = e.target.checked; if (!opt.fps) $('fps').textContent = ''; so(); };
-  addEventListener('keydown', (e) => { if (['Tab', 'Space', 'ArrowUp', 'ArrowDown'].includes(e.code) && mode !== 'pause' && mode !== 'title') e.preventDefault(); if (e.ctrlKey && mode === 'play') e.preventDefault(); if (e.repeat) return; const c = e.code; if (c.startsWith('Control')) ctrl = 1e15; if (mode === 'bag') { if (['KeyI', 'Tab', 'Escape'].includes(c)) ui.close(); return; } if (mode === 'pause') { if (c === 'Escape') resume(); return; } if (mode !== 'play') return; if (isTouch() && !Q.has('touch')) setTouch(false); game.keys[c] = true; const m = { Space: 'roll', KeyF: 'q', KeyG: 'r', KeyQ: 'block', KeyE: 'ult', KeyR: 'potion', Digit1: 'potion', KeyC: 'use' }[c]; if (m) game.press[m] = true; if (c.startsWith('Control') && !game.p.dead) game.shiftLock(); if (c === 'KeyT') game.lock ? (game.lock = null) : game.findLock(); if ((c === 'KeyI' || c === 'Tab') && !game.p.dead) ui.openBag(); if (c === 'Escape' && !locked) pause(); });
+  addEventListener('keydown', (e) => { if (['Tab', 'Space', 'ArrowUp', 'ArrowDown'].includes(e.code) && mode !== 'pause' && mode !== 'title') e.preventDefault(); if (e.ctrlKey && mode === 'play') e.preventDefault(); if (e.repeat) return; const c = e.code; if (c.startsWith('Control')) ctrl = 1e15; if (mode === 'bag') { if (['KeyI', 'Tab', 'Escape'].includes(c)) ui.close(); return; } if (mode === 'pause') { if (c === 'Escape') resume(); return; } if (mode !== 'play') return; if (isTouch() && !Q.has('touch')) setTouch(false); game.keys[c] = true; const m = { Space: 'roll', KeyF: 'q', KeyG: 'r', KeyQ: 'block', KeyE: 'ult', KeyR: 'potion', Digit1: 'potion', KeyC: 'use' }[c]; if (m) game.press[m] = true; if (c.startsWith('Control') && !game.p.dead) { game.shiftLock(); game.sl ? lockCur() : free(); } if (c === 'KeyT') game.lock ? (game.lock = null) : game.findLock(); if ((c === 'KeyI' || c === 'Tab') && !game.p.dead) ui.openBag(); if (c === 'Escape' && !locked) pause(); });
   // Ctrl을 누른 채 W를 누르면 브라우저가 탭을 닫으므로 그때만 한 번 묻는다
   let ctrl = 0; addEventListener('beforeunload', (e) => { if (mode === 'play' && performance.now() < ctrl) { e.preventDefault(); e.returnValue = ''; } });
   addEventListener('keyup', (e) => { if (e.code.startsWith('Control')) ctrl = performance.now() + 600; game.keys[e.code] = false; }); addEventListener('blur', () => { ctrl = Math.min(ctrl, performance.now() + 600); game.keys = {}; tc.reset(); });
-  $('c').addEventListener('mousedown', (e) => { if (mode !== 'play') return; if (!locked && !soft) { grab(); return; } if (e.button === 0) { game.press.atk = true; game.keys.atkHold = true; } if (e.button === 2) game.press.heavy = true; if (e.button === 1) { e.preventDefault(); game.lock ? (game.lock = null) : game.findLock(); } }); addEventListener('mouseup', (e) => { if (e.button === 0) game.keys.atkHold = false; }); addEventListener('contextmenu', (e) => e.preventDefault());
-  addEventListener('mousemove', (e) => { if (mode !== 'play' || (!locked && !soft) || game.lock) return; const s = 0.0023 * opt.sens; game.cam.yaw -= clamp(e.movementX, -220, 220) * s; game.cam.pitch += clamp(e.movementY, -160, 160) * s * 0.85; });
-  document.addEventListener('pointerlockchange', () => { const was = locked; locked = !!document.pointerLockElement; if (was && !locked && mode === 'play') pause(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); if (mode !== 'load') persist(); } }); addEventListener('pagehide', persist); let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { applyQ(); frame.once = false; }, 120); });
+  const cv2 = $('c'), endDrag = () => { if (!drag) return; drag = null; cv2.style.cursor = ''; if (!game.sl) free(); };
+  cv2.addEventListener('mousedown', (e) => {
+    if (mode !== 'play' || isTouch()) return; if (game.sl && !locked) lockCur();
+    if (e.button === 0) { game.press.atk = true; game.keys.atkHold = true; }
+    if (e.button === 2) { drag = { d: 0, t: performance.now() }; cv2.style.cursor = 'grabbing'; }
+    if (e.button === 1) { e.preventDefault(); game.lock ? (game.lock = null) : game.findLock(); }
+  });
+  // 우클릭을 끌지 않고 짧게 누르면 강공격
+  addEventListener('mouseup', (e) => { if (e.button === 0) game.keys.atkHold = false; if (e.button === 2 && drag) { if (mode === 'play' && drag.d < 8 && performance.now() - drag.t < 350) game.press.heavy = true; endDrag(); } });
+  addEventListener('contextmenu', (e) => e.preventDefault()); addEventListener('blur', () => { endDrag(); game.keys = {}; });
+  addEventListener('mousemove', (e) => {
+    if (drag && !(e.buttons & 2)) endDrag(); if (drag) drag.d += Math.abs(e.movementX) + Math.abs(e.movementY);
+    if (mode !== 'play' || isTouch() || (!drag && !game.sl) || game.lock) return;
+    // 끌다가 모니터 끝에 닿으면 커서를 가둬 계속 돌 수 있게 한다
+    if (drag && !locked && drag.d > 8 && (e.screenX <= 2 || e.screenY <= 2 || e.screenX >= screen.width - 3 || e.screenY >= screen.height - 3)) lockCur();
+    const s = 0.0023 * opt.sens * (drag && !locked ? 1.5 : 1); game.cam.yaw -= clamp(e.movementX, -220, 220) * s; game.cam.pitch += clamp(e.movementY, -160, 160) * s * 0.85;
+  });
+  document.addEventListener('pointerlockchange', () => { const was = locked; locked = !!document.pointerLockElement; if (locked && !drag && !game.sl) { free(); return; } if (was && !locked && !freed && mode === 'play') pause(); if (!locked) freed = false; }); document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); if (mode !== 'load') persist(); } }); addEventListener('pagehide', persist); let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { applyQ(); frame.once = false; }, 120); });
   $('c').addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (!sessionStorage.getItem('ed-lost')) { sessionStorage.setItem('ed-lost', '1'); opt.lite = true; if (MOBILE) opt.q = 'auto'; store.set(KEY + '-opt', opt); if (mode !== 'load') persist(); location.reload(); return; } $('fade').textContent = '그래픽 장치가 초기화되었습니다. 다른 탭을 닫고 새로고침해 주세요.'; $('fade').style.opacity = 1; mode = 'load'; });
 }
 boot().catch((e) => { console.error(e); $('fade').style.opacity = 1; $('fade').textContent = MOBILE ? '이 화면에서는 3D 게임을 열 수 없습니다. 크롬이나 사파리에서 주소를 다시 열어 주세요.' : 'WebGL2를 사용할 수 없습니다. 브라우저의 하드웨어 가속을 켜고 다시 열어 주세요.'; });
