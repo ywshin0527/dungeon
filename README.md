@@ -2,7 +2,7 @@
 
 바로 하기: https://ywshin0527.github.io/dungeon/
 
-브라우저에서 실행하는 3D 던전 액션 RPG입니다. Three.js(WebGL2)로 만들었고, 외부 모델·텍스처·음원 파일 없이 모두 코드로 생성합니다.
+브라우저에서 실행하는 3D 던전 액션 RPG입니다. Three.js(WebGL2)로 만들었고, 모델과 음원은 모두 코드로 생성합니다. 지상의 땅, 바위, 나무껍질, 잎은 [Poly Haven](https://polyhaven.com)의 CC0 사진 재질을 가공해 씁니다(`tools/photo.py`).
 
 ## 실행
 
@@ -89,6 +89,8 @@ npm run build    # dist/index.html로 빌드하고 최상위 index.html(GitHub P
 | `src/game.js` | 플레이어, 적 AI, 보스, 적 수치(`FOES`, `BOSS`), 기술 판정, 전리품, 카메라 |
 | `src/journey.js` | 층 이름, 지상 지역과 시간대, 난이도 곡선 |
 | `src/outside.js` | 지상 지형, 하늘, 바다, 식물, 날씨 |
+| `src/foliage.js` | 잎과 풀 그림, 나무 모양, 거리별 단순화 |
+| `src/terrain.js` | 땅과 바위 재질 |
 | `src/story.js` | 컷신 대본과 카메라, 길동무 루 |
 | `src/dungeon.js` | 층 생성, 소품, 횃불 조명 베이크 |
 | `src/rig.js`, `src/models.js` | 골격과 절차적 애니메이션, 캐릭터·무기 모델 |

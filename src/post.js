@@ -23,18 +23,18 @@ export class Post {
       void main(){ vec3 s=texture2D(t,vUv).rgb*4.; s+=(texture2D(t,vUv+vec2(px.x,0.)).rgb+texture2D(t,vUv-vec2(px.x,0.)).rgb+texture2D(t,vUv+vec2(0.,px.y)).rgb+texture2D(t,vUv-vec2(0.,px.y)).rgb)*2.;
         s+=texture2D(t,vUv+px).rgb+texture2D(t,vUv-px).rgb+texture2D(t,vUv+px*vec2(1.,-1.)).rgb+texture2D(t,vUv+px*vec2(-1.,1.)).rgb; gl_FragColor=vec4(s/16.*.85,1.); }`, { t, px });
     this.up.blending = THREE.CustomBlending; this.up.blendSrc = THREE.OneFactor; this.up.blendDst = THREE.OneFactor; this.up.transparent = true;
-    this.out = mk(SAFE + `uniform sampler2D t,b; uniform float vig,hurt,expo,fade,heal; uniform vec2 px;
+    this.out = mk(SAFE + `uniform sampler2D t,b; uniform float sat,vig,hurt,expo,fade,heal; uniform vec2 px;
       vec3 aces(vec3 x){ return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.); }
       void main(){ vec3 c=safe(texture2D(t,vUv).rgb);
         // 해상도를 낮췄을 때도 또렷하게 보이도록 가벼운 샤프닝
         ${L ? '' : `vec3 n=safe(texture2D(t,vUv+vec2(px.x,0.)).rgb)+safe(texture2D(t,vUv-vec2(px.x,0.)).rgb)+safe(texture2D(t,vUv+vec2(0.,px.y)).rgb)+safe(texture2D(t,vUv-vec2(0.,px.y)).rgb);`}
         ${L ? `{ vec3 W=vec3(.3,.59,.11); float a=dot(safe(texture2D(t,vUv+px*vec2(-.5,-.5)).rgb),W),b2=dot(safe(texture2D(t,vUv+px*vec2(.5,.5)).rgb),W),c2=dot(safe(texture2D(t,vUv+px*vec2(.5,-.5)).rgb),W),d2=dot(safe(texture2D(t,vUv+px*vec2(-.5,.5)).rgb),W); vec2 g=vec2(a+c2-d2-b2,b2+c2-a-d2); float m=max(max(a,b2),max(c2,d2)),q0=min(min(a,b2),min(c2,d2)); if(m-q0>.06*(m+.1)){ g=vec2(g.x,g.y); vec2 dr=normalize(g+1e-5)*px*.75; c=(safe(texture2D(t,vUv+dr).rgb)+safe(texture2D(t,vUv-dr).rgb))*.5; } }` : 'c=max(c+clamp(c-n*.25,-.05,.05)*.22,0.);'}
         c+=safe(texture2D(b,vUv).rgb)*.16; c=aces(c*expo);
-        float l=dot(c,vec3(.3,.59,.11)); c=mix(vec3(l),c,1.12); c=mix(c,c*vec3(.93,.99,1.10),(1.-smoothstep(0.,.35,l))*.6);
+        float l=dot(c,vec3(.3,.59,.11)); c=mix(vec3(l),c,sat); c=mix(c,c*mix(vec3(.95,1.,1.05),vec3(.93,.99,1.10),step(1.,sat)),(1.-smoothstep(0.,.35,l))*.6); c=mix(c*vec3(1.03,1.005,.95),c,step(1.,sat));
         vec2 q=vUv-.5; float v=dot(q,q); c*=1.-v*vig; c=mix(c,vec3(.45,.01,.005),clamp(hurt,0.,1.)*smoothstep(.12,.5,v)); c+=vec3(.05,.3,.12)*heal*smoothstep(.1,.5,v);
         c=pow(c*fade,vec3(1./2.2));
         c+=(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)/255.;
-        gl_FragColor=vec4(c,1.); }`, { t, b: { value: null }, px, hurt: { value: 0 }, heal: { value: 0 }, expo: { value: 1.05 }, fade: { value: 1 }, vig: { value: 0.72 } });
+        gl_FragColor=vec4(c,1.); }`, { t, b: { value: null }, px, hurt: { value: 0 }, heal: { value: 0 }, expo: { value: 1.05 }, fade: { value: 1 }, vig: { value: 0.72 }, sat: { value: 1.12 } });
     this.t = t; this.px = px;
   }
   resize(w, h) {

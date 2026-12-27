@@ -12,6 +12,7 @@ import { audio } from './audio.js';
 import { Story, arrival } from './story.js';
 import { isOut, label, DEPTH } from './journey.js';
 import { clamp } from './util.js';
+import { loadGround } from './terrain.js';
 import { LITE, MOBILE, loadTextures, Blobs } from './lite.js';
 import { initTouch, isTouch, setTouch, fullscreen } from './touch.js';
 
@@ -57,12 +58,12 @@ async function boot() {
     last = now; frame(clamp(ms / 1000, 0, 0.05), ms); }; requestAnimationFrame(loop);
   await enter(save.floor, true);
   b.disabled = false; b.textContent = trial ? `${label(trial)} 체험하기` : saved ? `${label(save.floor)}에서 이어하기` : '이야기 시작'; $('b-new').hidden = !saved || !!trial; setTimeout(() => store.set(KEY + '-b', 0), 4000);
-  if (Q.has('dev')) window.dbg = { story, playScene, place, THREE, T, LITE, game, ui, renderer, post, fx, scene, camera, frame, setMode: (m) => (mode = m), start, G, res, applyQ, WEAPONS, wdef, ELEMENTS, items };
+  if (Q.has('dev')) window.dbg = { story, playScene, place, THREE, T, LITE, loadGround, game, ui, renderer, post, fx, scene, camera, frame, setMode: (m) => (mode = m), start, G, res, applyQ, WEAPONS, wdef, ELEMENTS, items };
 }
 // 처음에는 던전과 기사만 만들어 제목 화면을 먼저 띄우고, 몬스터는 화면을 그리는 틈틈이 만든다
 async function enter(floor, first) {
   const f = $('fade'), b = $('b-start'), say = (v) => { const t = `${Math.round(v * 100)}%`; if (first && mode === 'title') b.textContent = `불러오는 중 ${t}`; else f.textContent = first ? `던전을 짓는 중 ${t}` : `${label(floor)}${isOut(floor) ? '으로 떠나는' : '으로 올라가는'} 중 ${t}`; };
-  loading = true; mode = 'load'; say(0); f.classList.toggle('lt', !first && floor === DEPTH + 1); f.style.opacity = 1; const prev = $('title').hidden ? 'play' : 'title'; await new Promise((r) => setTimeout(r, first ? 30 : 480)); save.floor = floor; const it = game.loadSteps(floor); it.next(); persist(); shadow();
+  loading = true; mode = 'load'; say(0); f.classList.toggle('lt', !first && floor === DEPTH + 1); f.style.opacity = 1; const prev = $('title').hidden ? 'play' : 'title'; await new Promise((r) => setTimeout(r, first ? 30 : 480)); save.floor = floor; if (isOut(floor)) await loadGround(); const it = game.loadSteps(floor); it.next(); persist(); shadow();
   // 첫 프레임 끊김을 막기 위해 셰이더를 미리 컴파일. 숨겨 둔 이펙트까지 한 번 그린다
   const warm = async () => { const hid = []; game.scene.traverse((o) => { if (!o.visible) { hid.push(o); o.visible = true; } }); await renderer.compileAsync(game.scene, game.camera).catch(() => {}); post.render(game.scene, game.camera); hid.forEach((o) => (o.visible = false)); };
   if (first) { game.updateCamera(0, true); await warm(); game.update(0.016, 'title'); mode = 'title'; f.style.opacity = 0; }
@@ -75,16 +76,18 @@ async function playScene(id) { if (!id) return; mode = 'cut'; game.keys = {}; ga
 function arrive() { if (Q.has('dev') && !Q.has('story')) return; const id = arrival(save, game.floor); persist(); return playScene(id); }
 // 층이나 지역에 맞는 햇빛, 안개, 하늘빛, 소리
 function place(d) {
-  const t = d.theme, o = t.out, u = post.out.uniforms; G.uFogD.value = o ? t.fogD : 0.034; sun.color.set(o ? t.sunC : t.sun); sun.intensity = o ? t.si : 0.5; const h = o ? t.hemi : [0x8490a4, 0x3a2c22, L ? 0.7 : 0.26]; hemi.color.set(h[0]); hemi.groundColor.set(h[1]); hemi.intensity = h[2] * (o && L ? 2.5 : 1); game.lamp.intensity = o ? t.lamp : 5; u.vig.value = o ? 0.38 : 0.72;
+  const t = d.theme, o = t.out, u = post.out.uniforms; G.uFogD.value = o ? t.fogD : 0.034; sun.color.set(o ? t.sunC : t.sun); sun.intensity = o ? t.si : 0.5; const h = o ? t.hemi : [0x8490a4, 0x3a2c22, L ? 0.7 : 0.26]; hemi.color.set(h[0]); hemi.groundColor.set(h[1]); hemi.intensity = h[2] * (o && L ? 2.5 : 1); game.lamp.intensity = o ? t.lamp : 5; u.vig.value = o ? 0.45 : 0.72; u.sat.value = o ? 0.9 : 1.12;
   if (!L) { ENV.map = o ? ENV.out : ENV.in; game.scene.environment = ENV.map; game.scene.environmentIntensity = o ? t.env : 0.42; } const c = game.camera; c.far = o ? 420 : L ? 62 : 80; c.updateProjectionMatrix(); const s = sun.shadow.camera, w = o ? 21 : 13; if (s.right !== w) { Object.assign(s, { left: -w, right: w, top: w, bottom: -w, far: o ? 90 : 40 }); s.updateProjectionMatrix(); } audio.place(o ? t : null); renderer.setClearColor(o ? t.hor : 0x0b0d14);
 }
-function shadow() { if (LITE.on) return; // 그림자 맵을 텍셀 단위로 이동시켜 가장자리 떨림을 없앤다
+let sf = 0;
+function shadow() { if (LITE.on) return; const M = renderer.shadowMap; M.autoUpdate = !game.d.theme.out; if (!M.autoUpdate) { if (sf++ & 1) return; M.needsUpdate = true; } // 지상은 두 프레임마다 그린다
+  // 그림자 맵을 텍셀 단위로 이동시켜 가장자리 떨림을 없앤다
   const p = game.p, o = game.d.theme.out, st = (o ? 42 : 26) / sun.shadow.mapSize.x, L = o ? sun.position.copy(game.d.sunDir) : sun.position.set(5, 17, 3.5), len = L.length(), z = L.clone().divideScalar(len), x = new THREE.Vector3(0, 1, 0).cross(z).normalize(), y = z.clone().cross(x), c = new THREE.Vector3(p.x, 0, p.z); const a = Math.round(c.dot(x) / st) * st, b = Math.round(c.dot(y) / st) * st, d = c.dot(z); c.copy(x).multiplyScalar(a).addScaledVector(y, b).addScaledVector(z, d); sun.target.position.copy(c); sun.position.copy(c).addScaledVector(z, o ? 45 : 20); sun.target.updateMatrixWorld();
 }
 let fc = 0, ft = 0;
 function frame(dt, ms = 16) {
   if (mode === 'load') return; if (mode === 'pause' || mode === 'bag') { if (!frame.once) { post.render(game.scene, game.camera); frame.once = true; } return; } frame.once = false;
-  G.uTime.value = (G.uTime.value + dt) % 3600; if (mode === 'play') tc.tick(dt); game.update(dt, mode); if (mode === 'load') return; story.follow(dt); shadow(); blobs?.update(game); if (mode === 'play') ui.update(game, dt); const u = post.out.uniforms, low = mode === 'play' && !game.p.dead ? Math.max(0, 0.3 - game.p.hp / game.p.s.hp) * 1.6 : 0; u.hurt.value = Math.min(0.75, ui.hurt * 0.55 + low); u.heal.value = ui.heal * 0.5; post.render(game.scene, game.camera); adapt(ms);
+  G.uTime.value = (G.uTime.value + dt) % 3600; if (mode === 'play') tc.tick(dt); game.update(dt, mode); if (mode === 'load') return; story.follow(dt); game.d.tick?.(game.camera); shadow(); blobs?.update(game); if (mode === 'play') ui.update(game, dt); const u = post.out.uniforms, low = mode === 'play' && !game.p.dead ? Math.max(0, 0.3 - game.p.hp / game.p.s.hp) * 1.6 : 0; u.hurt.value = Math.min(0.75, ui.hurt * 0.55 + low); u.heal.value = ui.heal * 0.5; post.render(game.scene, game.camera); adapt(ms);
   if (opt.fps && (ft += ms, ++fc >= 30)) { $('fps').textContent = `${Math.round(1000 * fc / ft)} FPS, 렌더 해상도 ${post.main.width}×${post.main.height}`; fc = ft = 0; }
 }
 

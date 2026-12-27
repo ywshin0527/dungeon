@@ -11,12 +11,12 @@ export const G = {
 export const ENV = { map: null, in: null, out: null };
 export const T = {}; // floor/wall/stone 텍스처 유니폼
 
-const PARS = /* glsl */`
+export const PARS = /* glsl */`
 uniform sampler2D uLM,uLD,uGrunge; uniform float uWorld,uTime,uFogD; uniform vec3 uFogC;
 varying vec3 vWPos,vWNrm,vBind; varying vec4 vPbr;
 vec4 gLM; vec3 gTorch;`;
 
-const LIGHT = /* glsl */`
+export const LIGHT = /* glsl */`
 #include <lights_fragment_begin>
 {
   vec2 luv=(vWPos.xz+normalize(vWNrm+vec3(0.,1e-4,0.)).xz*.5)/uWorld;

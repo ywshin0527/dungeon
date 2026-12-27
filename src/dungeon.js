@@ -219,7 +219,7 @@ export function buildDungeon(floor, mats, uH) {
     }
     const bake = bakeLight(grid, lights, solid, bright);
     return { ...L, theme, group, colliders, interact, flames, shafts, bossDoor, solid, ...bake, spots, ...extra,
-      dispose() { group.traverse((o) => { o.geometry?.dispose(); if (o.material?.isShaderMaterial) o.material.dispose(); }); bake.lm.dispose(); bake.ld.dispose(); } };
+      dispose() { extra.free?.(); group.traverse((o) => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); if (o.material?.isShaderMaterial) o.material.dispose(); }); bake.lm.dispose(); bake.ld.dispose(); } };
   }
 }
 
