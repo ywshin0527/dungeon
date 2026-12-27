@@ -10,7 +10,7 @@ import * as items from './items.js';
 import { WEAPONS, wdef, ELEMENTS } from './weapons.js';
 import { audio } from './audio.js';
 import { Story, arrival } from './story.js';
-import { isOut, label, DEPTH } from './journey.js';
+import { isOut, label, outNo, LAST, DEPTH } from './journey.js';
 import { clamp } from './util.js';
 import { loadGround } from './terrain.js';
 import { LITE, MOBILE, loadTextures, Blobs } from './lite.js';
@@ -21,7 +21,7 @@ if (Q.has('touch') || MOBILE) setTouch(true);
 const { makeItem } = items;
 const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* 저장 불가 환경 */ } } };
 const fresh = () => { const w = { ...makeItem(1, 0, 'weapon'), kind: 'sword', name: '낡은 장검', atk: 12 }; return { v: 1, lvl: 1, xp: 0, gold: 60, stones: 3, potions: 3, floor: 1, best: 1, inv: [], eq: { weapon: w, helm: null, armor: { ...makeItem(1, 0, 'armor'), name: '낡은 사슬 갑옷', def: 9, hp: 14 }, ring: null } }; };
-const saved = store.get(KEY), opt = { q: 'auto', vol: 0.7, sens: 1, fps: false, ...store.get(KEY + '-opt') };
+const saved = store.get(KEY), opt = { q: 'auto', vol: 0.7, sens: 1, fps: false, easy: true, ...store.get(KEY + '-opt') };
 // 처음 20종은 바로 써 볼 수 있도록 한 번만 지급 (기존 저장 데이터 포함). 나머지 50종은 던전에서 얻는다
 const withKit = (s) => { if ((s.kit ?? 0) < 3) { s.kit = 3; for (const k of Object.keys(WEAPONS).slice(0, 20)) if (s.eq.weapon?.kind !== k && !s.inv.some((i) => i.kind === k)) s.inv.push({ ...makeItem(s.floor, 0, 'weapon', k), keep: 1 }); } return s; };
 // ?stage=31 처럼 열면 저장하지 않고 그 단계부터 체험한다 (31 = 지상 첫 구역)
@@ -58,7 +58,7 @@ async function boot() {
     last = now; frame(clamp(ms / 1000, 0, 0.05), ms); }; requestAnimationFrame(loop);
   await enter(save.floor, true);
   b.disabled = false; b.textContent = trial ? `${label(trial)} 체험하기` : saved ? `${label(save.floor)}에서 이어하기` : '이야기 시작'; $('b-new').hidden = !saved || !!trial; setTimeout(() => store.set(KEY + '-b', 0), 4000);
-  if (Q.has('dev')) window.dbg = { story, playScene, place, THREE, T, LITE, loadGround, game, ui, renderer, post, fx, scene, camera, frame, setMode: (m) => (mode = m), start, G, res, applyQ, WEAPONS, wdef, ELEMENTS, items };
+  if (Q.has('dev')) window.dbg = { tick: (dt) => tc.tick(dt), story, playScene, place, THREE, T, LITE, loadGround, game, ui, renderer, post, fx, scene, camera, frame, setMode: (m) => (mode = m), start, G, res, applyQ, WEAPONS, wdef, ELEMENTS, items };
 }
 // 처음에는 던전과 기사만 만들어 제목 화면을 먼저 띄우고, 몬스터는 화면을 그리는 틈틈이 만든다
 async function enter(floor, first) {
@@ -73,6 +73,12 @@ async function enter(floor, first) {
 function persist() { if (!trial) store.set(KEY, save); }
 // 장면을 보여 주는 동안 조작과 화면 표시를 멈춘다
 async function playScene(id) { if (!id) return; mode = 'cut'; game.keys = {}; game.press = {}; tc.reset(); $('hud').hidden = true; await story.play(id); $('hud').hidden = false; if (mode === 'cut') mode = 'play'; game.cam.yaw = game.p.yaw; game.cam.pitch = 0.18; game.cam.x = game.p.x; game.cam.z = game.p.z; }
+// 엔딩: 이야기가 끝난 뒤 지금까지의 기록을 보여 주고 자유 여행으로 잇는다
+async function ending() {
+  const d = game.d; await playScene('finale'); (save.seen ??= {}).end = 1; persist(); if (game.d !== d) return; mode = 'end'; $('hud').hidden = true; document.exitPointerLock?.(); const n = Object.values(save.bk ?? {}).reduce((a, b) => a + b, 0), k = Object.keys(save.bk ?? {}).length;
+  $('end-s').innerHTML = [['오른 높이', `지하 30층에서 ${label(save.floor)}까지`], ['켠 봉화', '6개 모두'], ['쓰러뜨린 적', `${n.toLocaleString()}마리, ${k}종`], ['기사의 레벨', save.lvl]].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join(''); $('end').hidden = false; audio.play('legend');
+  await new Promise((r) => { $('b-end').onclick = r; }); $('end').hidden = true; $('hud').hidden = false; game.final = false; mode = 'play'; grab(); ui.toast('이제 자유롭게 여행하세요. 빛기둥이 다음 지역으로 이어집니다', '#ffd9a0');
+}
 function arrive() { if (Q.has('dev') && !Q.has('story')) return; const id = arrival(save, game.floor); persist(); return playScene(id); }
 // 층이나 지역에 맞는 햇빛, 안개, 하늘빛, 소리
 function place(d) {
@@ -87,7 +93,7 @@ function shadow() { if (LITE.on) return; const M = renderer.shadowMap; M.autoUpd
 let fc = 0, ft = 0;
 function frame(dt, ms = 16) {
   if (mode === 'load') return; if (mode === 'pause' || mode === 'bag') { if (!frame.once) { post.render(game.scene, game.camera); frame.once = true; } return; } frame.once = false;
-  G.uTime.value = (G.uTime.value + dt) % 3600; if (mode === 'play') tc.tick(dt); game.update(dt, mode); if (mode === 'load') return; story.follow(dt); game.d.tick?.(game.camera); shadow(); blobs?.update(game); if (mode === 'play') ui.update(game, dt); const u = post.out.uniforms, low = mode === 'play' && !game.p.dead ? Math.max(0, 0.3 - game.p.hp / game.p.s.hp) * 1.6 : 0; u.hurt.value = Math.min(0.75, ui.hurt * 0.55 + low); u.heal.value = ui.heal * 0.5; post.render(game.scene, game.camera); adapt(ms);
+  G.uTime.value = (G.uTime.value + dt) % 3600; if (mode === 'play') tc.tick(dt); game.update(dt, mode === 'end' ? 'title' : mode); if (mode === 'load') return; story.follow(dt); game.d.tick?.(game.camera); shadow(); blobs?.update(game); if (mode === 'play') ui.update(game, dt); const u = post.out.uniforms, low = mode === 'play' && !game.p.dead ? Math.max(0, 0.3 - game.p.hp / game.p.s.hp) * 1.6 : 0; u.hurt.value = Math.min(0.75, ui.hurt * 0.55 + low); u.heal.value = ui.heal * 0.5; post.render(game.scene, game.camera); adapt(ms);
   if (opt.fps && (ft += ms, ++fc >= 30)) { $('fps').textContent = `${Math.round(1000 * fc / ft)} FPS, 렌더 해상도 ${post.main.width}×${post.main.height}`; fc = ft = 0; }
 }
 
@@ -101,11 +107,11 @@ function start() { audio.init(); audio.setVol(opt.vol); $('title').hidden = true
 function pause() { if (mode !== 'play' || game.p.dead) return; mode = 'pause'; $('pause').hidden = false; document.exitPointerLock?.(); game.keys = {}; tc.reset(); }
 function resume() { $('pause').hidden = true; mode = 'play'; grab(); }
 function hooks() {
-  tc = initTouch({ game, playing: () => mode === 'play', sens: () => opt.sens, onBag: () => { if (!game.p.dead) ui.openBag(); }, onPause: pause });
+  tc = initTouch({ game, playing: () => mode === 'play', sens: () => opt.sens, easy: () => opt.easy, onBag: () => { if (!game.p.dead) ui.openBag(); }, onPause: pause });
   game.persist = persist; game.onBag = (o) => { if (o) { mode = 'bag'; game.keys = {}; tc.reset(); document.exitPointerLock?.(); } else { mode = 'play'; persist(); grab(); } };
-  game.onDescend = async () => { await playScene(isOut(save.floor) ? 'leave' : 'climb'); enter(save.floor + 1); }; game.onBeacon = () => { const d = game.d, go = () => { if (game.d !== d) return; if (mode !== 'play' || game.p.dead) { setTimeout(go, 500); return; } playScene('beacon'); }; setTimeout(go, 2600); }; game.onDeath = () => { const l = Math.round(save.gold * 0.1); save.gold -= l; persist(); setTimeout(() => { document.exitPointerLock?.(); $('dead').querySelector('p').textContent = `골드 ${l.toLocaleString()}을 잃었습니다. 장비와 레벨은 그대로 남습니다. 가방에서 장비를 강화하고 다시 도전하세요.`; $('dead').hidden = false; }, 1500); };
+  game.onDescend = async () => { if (game.final) return ui.toast('마지막 봉화에 먼저 불을 붙여야 합니다', '#ffb060'); await playScene(isOut(save.floor) ? 'leave' : 'climb'); enter(save.floor + 1); }; game.onBeacon = () => { const d = game.d, go = () => { if (game.d !== d) return; if (mode !== 'play' || game.p.dead) { setTimeout(go, 500); return; } game.final ? ending() : playScene('beacon').then(() => { const n = outNo(save.floor); if (!save.seen?.end && n < LAST) ui.toast(`봉화 ${n} / ${LAST}`, '#ffb060'); }); }; setTimeout(go, 2600); }; game.onKing = (e) => { const s = (save.seen ??= {}); if (s.king) return; s.king = 1; playScene('king').then(() => { ui.boss(e); ui.banner(e.name, e.def.title); }); }; game.onDeath = () => { const l = Math.round(save.gold * 0.1); save.gold -= l; persist(); setTimeout(() => { document.exitPointerLock?.(); $('dead').querySelector('p').textContent = `골드 ${l.toLocaleString()}을 잃었습니다. 장비와 레벨은 그대로 남습니다. 가방에서 장비를 강화하고 다시 도전하세요.`; $('dead').hidden = false; }, 1500); };
   $('b-start').onclick = () => { start(); grab(); arrive(); }; $('b-new').onclick = async () => { save = withKit(fresh()); game.save = save; game.dress(true); mode = 'play'; start(); grab(); await enter(1); }; $('b-res').onclick = resume; const again = async () => { $('dead').hidden = $('pause').hidden = true; mode = 'play'; save.potions = Math.max(3, save.potions); grab(); await enter(save.floor); }; $('b-re').onclick = again; $('b-quit').onclick = again;
-  $('o-q').value = opt.q; $('o-v').value = opt.vol; $('o-s').value = opt.sens; $('o-f').checked = opt.fps; const so = () => store.set(KEY + '-opt', opt); $('o-q').onchange = (e) => { opt.q = e.target.value; opt.lite = false; const need = MOBILE ? opt.q !== 'high' : opt.q === 'low'; if (need !== L) { so(); persist(); location.reload(); return; } res.scale = res.cap = 1; if (L) { applyQ(); frame.once = false; so(); return; } const m = PRE[opt.q][2]; sun.shadow.mapSize.set(m, m); sun.shadow.map?.dispose(); sun.shadow.map = null; applyQ(); frame.once = false; so(); }; $('o-v').oninput = (e) => { opt.vol = +e.target.value; audio.setVol(opt.vol); so(); }; $('o-s').oninput = (e) => { opt.sens = +e.target.value; so(); }; $('o-f').onchange = (e) => { opt.fps = e.target.checked; if (!opt.fps) $('fps').textContent = ''; so(); };
+  $('o-q').value = opt.q; $('o-v').value = opt.vol; $('o-s').value = opt.sens; $('o-f').checked = opt.fps; const ez = () => { document.body.classList.toggle('easy', opt.easy); $('o-e').value = opt.easy ? 'easy' : 'full'; }; ez(); $('o-e').onchange = (e) => { opt.easy = e.target.value === 'easy'; ez(); tc.reset(); game.lock = null; so(); }; const so = () => store.set(KEY + '-opt', opt); $('o-q').onchange = (e) => { opt.q = e.target.value; opt.lite = false; const need = MOBILE ? opt.q !== 'high' : opt.q === 'low'; if (need !== L) { so(); persist(); location.reload(); return; } res.scale = res.cap = 1; if (L) { applyQ(); frame.once = false; so(); return; } const m = PRE[opt.q][2]; sun.shadow.mapSize.set(m, m); sun.shadow.map?.dispose(); sun.shadow.map = null; applyQ(); frame.once = false; so(); }; $('o-v').oninput = (e) => { opt.vol = +e.target.value; audio.setVol(opt.vol); so(); }; $('o-s').oninput = (e) => { opt.sens = +e.target.value; so(); }; $('o-f').onchange = (e) => { opt.fps = e.target.checked; if (!opt.fps) $('fps').textContent = ''; so(); };
   addEventListener('keydown', (e) => { if (['Tab', 'Space', 'ArrowUp', 'ArrowDown'].includes(e.code) && mode !== 'pause' && mode !== 'title') e.preventDefault(); if (e.ctrlKey && mode === 'play') e.preventDefault(); if (e.repeat) return; const c = e.code; if (mode === 'cut') { if (c === 'Escape') story.skip(); else if (['Space', 'Enter', 'KeyC'].includes(c)) story.next(); return; } if (c.startsWith('Control')) ctrl = 1e15; if (mode === 'bag') { if (['KeyI', 'Tab', 'Escape'].includes(c)) ui.close(); return; } if (mode === 'pause') { if (c === 'Escape') resume(); return; } if (mode !== 'play') return; if (isTouch() && !Q.has('touch')) setTouch(false); game.keys[c] = true; const m = { Space: 'roll', KeyF: 'q', KeyG: 'r', KeyQ: 'block', KeyE: 'ult', KeyR: 'potion', Digit1: 'potion', KeyC: 'use' }[c]; if (m) game.press[m] = true; if (c.startsWith('Control') && !game.p.dead) { game.shiftLock(); game.sl ? lockCur() : free(); } if (c === 'KeyT') game.lock ? (game.lock = null) : game.findLock(); if ((c === 'KeyI' || c === 'Tab') && !game.p.dead) ui.openBag(); if (c === 'Escape' && !locked) pause(); });
   // Ctrl을 누른 채 W를 누르면 브라우저가 탭을 닫으므로 그때만 한 번 묻는다
   let ctrl = 0; addEventListener('beforeunload', (e) => { if (mode === 'play' && performance.now() < ctrl) { e.preventDefault(); e.returnValue = ''; } });

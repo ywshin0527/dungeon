@@ -28,8 +28,8 @@ export class Post {
       void main(){ vec3 c=safe(texture2D(t,vUv).rgb);
         // 해상도를 낮췄을 때도 또렷하게 보이도록 가벼운 샤프닝
         ${L ? '' : `vec3 n=safe(texture2D(t,vUv+vec2(px.x,0.)).rgb)+safe(texture2D(t,vUv-vec2(px.x,0.)).rgb)+safe(texture2D(t,vUv+vec2(0.,px.y)).rgb)+safe(texture2D(t,vUv-vec2(0.,px.y)).rgb);`}
-        ${L ? `{ vec3 W=vec3(.3,.59,.11); float a=dot(safe(texture2D(t,vUv+px*vec2(-.5,-.5)).rgb),W),b2=dot(safe(texture2D(t,vUv+px*vec2(.5,.5)).rgb),W),c2=dot(safe(texture2D(t,vUv+px*vec2(.5,-.5)).rgb),W),d2=dot(safe(texture2D(t,vUv+px*vec2(-.5,.5)).rgb),W); vec2 g=vec2(a+c2-d2-b2,b2+c2-a-d2); float m=max(max(a,b2),max(c2,d2)),q0=min(min(a,b2),min(c2,d2)); if(m-q0>.06*(m+.1)){ g=vec2(g.x,g.y); vec2 dr=normalize(g+1e-5)*px*.75; c=(safe(texture2D(t,vUv+dr).rgb)+safe(texture2D(t,vUv-dr).rgb))*.5; } }` : 'c=max(c+clamp(c-n*.25,-.05,.05)*.22,0.);'}
-        c+=safe(texture2D(b,vUv).rgb)*.16; c=aces(c*expo);
+        ${L ? `{ vec3 W=vec3(.3,.59,.11); float a=dot(safe(texture2D(t,vUv+px*vec2(-.5,-.5)).rgb),W),b2=dot(safe(texture2D(t,vUv+px*vec2(.5,.5)).rgb),W),c2=dot(safe(texture2D(t,vUv+px*vec2(.5,-.5)).rgb),W),d2=dot(safe(texture2D(t,vUv+px*vec2(-.5,.5)).rgb),W); vec2 g=vec2(a+c2-d2-b2,b2+c2-a-d2); float m=max(max(a,b2),max(c2,d2)),q0=min(min(a,b2),min(c2,d2)); if(m-q0>.06*(m+.1)){ g=vec2(g.x,g.y); vec2 dr=normalize(g+1e-5)*px*.75; c=(safe(texture2D(t,vUv+dr).rgb)+safe(texture2D(t,vUv-dr).rgb))*.5; } else c=max(c+clamp(dot(c,W)-(a+b2+c2+d2)*.25,-.05,.05)*1.2,0.); }` : 'c=max(c+clamp(c-n*.25,-.06,.06)*.42,0.);'}
+        c+=safe(texture2D(b,vUv).rgb)*.16; c=aces(c*expo); c=mix(c,c*c*(3.-2.*c),.16);
         float l=dot(c,vec3(.3,.59,.11)); c=mix(vec3(l),c,sat); c=mix(c,c*mix(vec3(.95,1.,1.05),vec3(.93,.99,1.10),step(1.,sat)),(1.-smoothstep(0.,.35,l))*.6); c=mix(c*vec3(1.03,1.005,.95),c,step(1.,sat));
         vec2 q=vUv-.5; float v=dot(q,q); c*=1.-v*vig; c=mix(c,vec3(.45,.01,.005),clamp(hurt,0.,1.)*smoothstep(.12,.5,v)); c+=vec3(.05,.3,.12)*heal*smoothstep(.1,.5,v);
         c=pow(c*fade,vec3(1./2.2));

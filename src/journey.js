@@ -1,4 +1,4 @@
-// 여정: 지하 30층에서 시작해 한 층씩 올라가고, 31번째부터는 지상 여섯 지역을 끝없이 돈다
+// 여정: 지하 30층에서 시작해 한 층씩 올라가고, 31번째부터 지상 여섯 지역을 지난다. 여섯 번째 봉화에서 이야기가 끝나고, 그 뒤로는 자유 여행이다
 export const DEPTH = 30;
 // sky/hor 하늘 위와 지평선, sun 햇빛 색과 세기, dir 해의 방향, hemi 하늘빛/땅빛/세기
 export const REGIONS = [
@@ -18,6 +18,9 @@ export const outNo = (f) => f - DEPTH; // 1부터
 export const isOut = (f) => f > DEPTH;
 export const regionOf = (f) => REGIONS[(outNo(f) - 1) % REGIONS.length];
 export const lapOf = (f) => Math.floor((outNo(f) - 1) / REGIONS.length);
+// 이야기의 끝: 지상 여섯 번째 봉화. 엔딩을 보기 전까지는 6구역부터 만나는 군주가 재의 왕이다
+export const LAST = 6;
+export const isFinal = (save, f) => outNo(f) >= LAST && !save.seen?.end;
 export const label = (f) => (isOut(f) ? `지상 ${outNo(f)}구역` : `지하 ${DEPTH + 1 - f}층`);
 export const outTheme = (f) => { const r = regionOf(f), t = TIMES[(r.time + lapOf(f)) % 3]; return { ...r, ...t, out: true, fog: t.hor, banner: 0x7a1012, sunC: t.sun }; };
 // 몬스터 체력: 10단계까지는 가파르게, 그 뒤로는 장비 성장(1.24배)과 비슷하게 오른다

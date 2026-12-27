@@ -124,3 +124,13 @@ select{font:16px "IBM Plex Sans KR",sans-serif;background:#2a1e18;color:var(--in
 #cs-w{font:700 18px Hahmlet,serif;color:#b9cbe6}#cs-w.lu{color:#ffa050}#cs-w:empty{display:none}#cs-t{margin:0;font-size:clamp(15px,3.6vh,24px);line-height:1.4;word-break:keep-all;color:#f6ecdc;text-wrap:balance}#cs.nar #cs-t{font-family:Hahmlet,serif;color:#e6d3b2}
 #cs-x{position:absolute;right:max(20px,env(safe-area-inset-right));top:calc(5.5vh - 19px);padding:10px 16px;font-size:15px;background:#0000;border-color:#6b5a48}#cs.quiet .ln,#cs.quiet #cs-x{display:none}
 .touch #cs-w{font-size:14px}.touch #cs i{height:9vh}.touch #cs i+i,.touch #cs .ln{height:23vh}
+#l-e{display:none}.touch #l-e{display:flex}
+/* 쉬운 조작: 공격, 회피, 필살기, 물약만 크게 */
+.touch.easy #t-heavy,.touch.easy #t-lock,.touch.easy #sk-g,.touch.easy #sk-q,.touch.easy #sk-r{display:none}
+.touch.easy #t-atk{width:116px;height:116px;font-size:24px}
+.touch.easy #t-roll{width:80px;height:80px;right:calc(var(--r) + 134px);bottom:calc(var(--b) + 4px);font-size:19px}
+.touch.easy #sk-c{width:84px;height:84px;right:calc(var(--r) + 96px);bottom:calc(var(--b) + 116px)}.touch.easy .sk.ult svg{width:46px;height:46px}
+.touch.easy #sk-f{width:60px;height:60px;right:calc(var(--r) + 14px);bottom:calc(var(--b) + 138px)}.touch.easy #sk-f svg{width:32px;height:32px}
+@media(orientation:portrait){.touch.easy #t-roll{right:calc(var(--r) + 8px);bottom:calc(var(--b) + 132px)}.touch.easy #sk-c{right:calc(var(--r) + 98px);bottom:calc(var(--b) + 122px)}.touch.easy #sk-f{right:calc(var(--r) + 20px);bottom:calc(var(--b) + 224px)}}
+#end{display:grid;place-items:center;text-align:center;background:radial-gradient(#0a0706b0,#0a0706e6);animation:endf 2s}#end[hidden]{display:none}@keyframes endf{from{opacity:0}}#end>div{padding:20px;max-width:620px}#end p{margin:0 0 6px;font-size:18px;color:#ffb060}#end h2{font-size:clamp(34px,8vh,64px);margin:0 0 12px}#end .q{color:#e6d3b2;font-size:16px;line-height:1.6;margin:12px 0;word-break:keep-all}#end dl{margin:16px 0}#end dl div{display:flex;justify-content:space-between;gap:24px;padding:7px 4px;border-bottom:1px solid #6b5a4866;font-size:15px}#end dt{color:#b8a890}#end dd{margin:0;font-weight:700}
+@media(max-height:420px){#end .q{margin:5px 0;font-size:14px}#end dl{margin:6px 0;display:grid;grid-template-columns:1fr 1fr;column-gap:24px}#end dl div{padding:4px;font-size:13px}#end>div{padding:8px}}

@@ -63,7 +63,7 @@ export function makeMat(kind, opts = {}) {
           bx=texture2D(uB,p.zy); by=texture2D(uB,p.xz); bz=texture2D(uB,p.xy); gB=bx*tw.x+by*tw.y+bz*tw.z;
           float mv=texture2D(uGrunge,(vWPos.xz+vWPos.zx*.31+vWPos.y*vec2(.7,.9))*.05).r;
           diffuseColor.rgb*=a*a*(.55+.95*mv)*mix(.55,1.,smoothstep(0.,1.6,vWPos.y+mv)); }`)
-        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(gB.z,.08,1.);')
+        .replace('#include <roughnessmap_fragment>', kind === 'floor' ? 'float roughnessFactor=clamp(gB.z*mix(.42,1.,smoothstep(.34,.56,gG.r)),.14,1.); diffuseColor.rgb*=mix(.72,1.,smoothstep(.34,.56,gG.r));' : 'float roughnessFactor=clamp(gB.z,.08,1.);')
         .replace('#include <normal_fragment_maps>', kind === 'floor'
           ? 'normal=normalize((viewMatrix*vec4(normalize(vec3(gB.x*2.-1.,1.,gB.y*2.-1.)),0.)).xyz);'
           : 'normal=normalize(normal+(viewMatrix*vec4(vec3(0.,bx.yx*2.-1.)*tw.x+vec3(by.x*2.-1.,0.,by.y*2.-1.)*tw.y+vec3(bz.xy*2.-1.,0.)*tw.z,0.)).xyz);');
@@ -83,7 +83,7 @@ export function makeMat(kind, opts = {}) {
           else if(pat==5.){ hB=gG.r*.012+gG.g*.0025; pCav=smoothstep(.55,.3,gG.r)*.55; diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.25,.62,.55),smoothstep(.5,.7,gG.r)*.7); }
           else if(pat==6.){ hB=gG.r*.007+gG.g*.0016; pCav=(1.-smoothstep(.0,.07,gG.a))*.55*smoothstep(.012,.004,px)+smoothstep(.5,.3,gG.r)*.4; }
           else { hB=gG.r*.0045*vPbr.y+gG.b*.0008; }
-          diffuseColor.rgb*=1.-pCav*.72; }
+          diffuseColor.rgb*=1.-pCav*.72; ${kind === 'char' ? 'diffuseColor.rgb*=mix(.58,1.,smoothstep(0.,1.,vWPos.y+.35*max(0.,vWNrm.y)));' : ''} }
         float dn=gG.r*.7+gG.g*.3; if(uDis>0.&&dn<uDis*1.05) discard;`
         : `gG=texture2D(uGrunge,vUvC*vec2(1.3,2.)); { float w=.5+.5*sin(vUvC.y*900.)*sin(vUvC.x*700.); diffuseColor.rgb*=(.45+1.*gG.r)*(.85+.3*w); }`);
       if (pbr) f = f

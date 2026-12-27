@@ -40,7 +40,9 @@ export const bossList = (A) => {
       ...cleave(0), A('spin', 0.85, 0.28, 0.95, 33, 4.6, 3.2, { step: 9, from: 7, cd: 4 }), A('roar', 0.9, 2.2, 0.9, 7, 0, 0, { act: 'drain', cd: 13 }), A('slashR', 0.7, 0.15, 0.75, 24, 0, 0, { act: 'crescents', cd: 6, min: 2 }), A('over', 0.95, 0.13, 1.0, 40, 4.4, 0.7, { blink: true, step: 3, cd: 7 }), A('cast', 0.9, 0.15, 0.9, 20, 0, 0, { nova: 16, p2: true }), A('roar', 0.9, 0.3, 1.0, 26, 0, 0, { act: 'pools', n: 10, c2: 0xff2a3a, p2: true, cd: 9 })] },
   ];
 };
-export const BOSS_LIST = bossList(() => ({})).map((b) => b.name);
+// 이야기의 마지막 군주. 잿불의 군주와 뿌리가 같고, 삼킨 봉화의 힘을 하나씩 꺼내 쓴다
+export const finalBoss = (list) => ({ ...list[0], key: 'bf', name: '재의 왕 아슈르', title: '모든 봉화를 삼킨 마지막 군주', look: armor('bossF', 0x2c2b30, 0xb8a888, 0x1a1a20, 0xffe0a8), scale: 2.05, wk: 'greataxe', glow: 0xffe0a8, cape: 0x1a1a20, hp: 3100, spd: 3.6, poise: 56, adds: ['wraith', 'wraith'], atks: [...list[0].atks, ...list[9].atks.filter((a) => ['crescents', 'pools'].includes(a.act)), ...list[1].atks.filter((a) => a.act === 'daggers')] });
+const NAMES = bossList(() => ({})); export const BOSS_LIST = [...NAMES.map((b) => b.name), finalBoss(NAMES).name], bossKey = (i) => (i < NAMES.length ? 'b' + i : 'bf');
 // f층의 군주. 11층부터는 다음 군주의 전용 능력을 하나 빌려 온다
 export function bossOf(list, f) { const i = (f - 1) % list.length, b = list[i]; if (f <= list.length) return b; const o = list[(i + 1 + Math.floor((f - 1) / list.length)) % list.length].atks.filter((a) => a.act && !a.p2 && !a.hidden && a.next == null); return { ...b, name: `각성한 ${b.name}`, atks: [...b.atks, ...o.slice(0, 1)] }; }
 export function bossRig(def) { const r = def.look(); r.root.scale.setScalar(def.scale); return r; }

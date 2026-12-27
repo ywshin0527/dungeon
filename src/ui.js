@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RARITY, SLOTS, AFFIX, MAX_PLUS, baseStats, power, enhanceInfo, enhance, salvage, INV_MAX, boxCost, openBox } from './items.js';
 import { xpNeed, FOE_LIST } from './game.js';
-import { BOSS_LIST } from './bosses.js';
+import { BOSS_LIST, bossKey } from './bosses.js';
 import { wdef, WEAPONS, ELEMENTS, UNIQUE } from './weapons.js';
 import { N, TILE } from './dungeon.js';
 import { audio } from './audio.js';
@@ -50,7 +50,7 @@ export class UI {
     const px = Math.floor(p.x / TILE), pz = Math.floor(p.z / TILE); for (let y = Math.max(0, pz - 19); y < Math.min(N, pz + 20); y++) for (let x = Math.max(0, px - 19); x < Math.min(N, px + 20); x++) if (g.seen[y * N + x]) { const r = d.rid[y * N + x], t = r >= 0 ? d.rooms[r].type : ''; c.fillStyle = t === 'boss' ? '#7a2a20' : t === 'treasure' ? '#80642c' : t === 'shrine' ? '#2b6a5b' : r >= 0 ? '#6d5a47' : '#4e4136'; c.fillRect(x * z, y * z, z + 0.4, z + 0.4); }
     const dot = (x, y, col, r) => { c.fillStyle = col; c.beginPath(); c.arc(x / TILE * z, y / TILE * z, r, 0, 7); c.fill(); }; const vis = (o) => g.seen[Math.floor(o.z / TILE) * N + Math.floor(o.x / TILE)]; for (const o of d.interact) if (!o.used && vis(o)) dot(o.x, o.z, { chest: '#ffc94d', fountain: '#4de0b8', anvil: '#c9d2dc', portal: '#8fb8ff' }[o.type], 3.6); for (const e of g.enemies) if (e.hp > 0 && vis(e)) dot(e.x, e.z, '#ff4a35', e.def.boss ? 6 : e.def.elite ? 4.4 : 3); c.restore();
     if (!g.bossDead) { const a = Math.atan2(d.boss.wx - p.x, d.boss.wz - p.z) - g.cam.yaw; c.save(); c.translate(S, S); c.rotate(-a); c.fillStyle = '#ff7a45'; c.beginPath(); c.moveTo(0, -91); c.lineTo(-7, -78); c.lineTo(7, -78); c.fill(); c.restore(); } c.fillStyle = '#fff3de'; c.save(); c.translate(S, S); c.rotate(-(p.yaw - g.cam.yaw)); c.beginPath(); c.moveTo(0, -8); c.lineTo(-5, 6); c.lineTo(0, 3); c.lineTo(5, 6); c.fill(); c.restore();
-    this.set($('obj'), 'obj', g.bossDead ? isOut(g.floor) ? '빛기둥에서 다음 지역으로 떠나세요' : '빛기둥을 타고 위층으로 올라가세요' : g.barrier ? '군주를 쓰러뜨리세요' : '화살표를 따라 군주의 방을 찾으세요');
+    this.set($('obj'), 'obj', g.bossDead ? isOut(g.floor) ? '빛기둥에서 다음 지역으로 떠나세요' : '빛기둥을 타고 위층으로 올라가세요' : g.barrier ? g.final ? '재의 왕을 쓰러뜨리세요' : '군주를 쓰러뜨리세요' : '화살표를 따라 군주의 방을 찾으세요');
   }
   // ── 가방 / 강화 ────────────────────────────
   openBag(fromAnvil) { this.g.onBag?.(true); $('bag').hidden = false; if (fromAnvil || this.sel == null) this.sel = 'weapon'; this.draw(); audio.play('ui'); }
@@ -74,7 +74,7 @@ export class UI {
     <section class="dt" style="--q:${W.css}"><h3>${esc(nm(k, e))}</h3><span>${s.codex[this.cx] ? '발견함' : '아직 발견하지 못했습니다'}</span><p class="rt">등급을 고르면 능력이 바뀝니다</p><nav class="gd">${RARITY.map((q, i) => `<button data-g="${i}" class="${i === this.cr ? 'sel' : ''}" style="color:${q.color}">${q.name}</button>`).join('')}</nav>${this.winfo(W)}</section></div>`; const tb = $('bag').querySelector('.cx section'); if (st != null) tb.scrollTop = st; else tb.querySelector('.sel')?.scrollIntoView({ block: 'center' });
   }
   drawBeasts() { // 몬스터 도감: 잡은 종의 이름과 처치 수
-    const K = this.g.save.bk ?? {}, all = [...BOSS_LIST.map((n, i) => ['b' + i, n, 2]), ...FOE_LIST.map(([k, n, e]) => [k, n, e ? 1 : 0])], n = all.filter(([k]) => K[k]).length, G = [['군주', 2], ['정예', 1], ['일반', 0]];
+    const K = this.g.save.bk ?? {}, all = [...BOSS_LIST.map((n, i) => [bossKey(i), n, 2]), ...FOE_LIST.map(([k, n, e]) => [k, n, e ? 1 : 0])], n = all.filter(([k]) => K[k]).length, G = [['군주', 2], ['정예', 1], ['일반', 0]];
     $('bag').innerHTML = `<div class="inv bk"><div class="hd"><h2>몬스터 도감</h2><div><span>${n}/${all.length} 처치</span><button data-a="bk">가방으로</button><button data-a="x">닫기</button></div></div><section>${G.map(([t, r]) => `<h3>${t}</h3><ul>${all.filter((v) => v[2] === r).map(([k, nm]) => `<li class="${K[k] ? '' : 'un'}">${K[k] ? esc(nm) : '???'}${K[k] ? `<b>${K[k]}</b>` : ''}</li>`).join('')}</ul>`).join('')}</section></div>`;
   }
   equip() { const s = this.g.save, it = s.inv[this.sel]; if (!it) return; const o = s.eq[it.slot]; s.eq[it.slot] = it; if (o) s.inv[this.sel] = o; else s.inv.splice(this.sel, 1); this.sel = it.slot; this.g.dress(); audio.play('loot'); this.draw(); }
