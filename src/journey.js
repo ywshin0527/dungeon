@@ -1,5 +1,5 @@
-// 여정: 지하 30층에서 시작해 한 층씩 올라가고, 31번째부터 지상 여섯 지역을 지난다. 여섯 번째 봉화에서 이야기가 끝나고, 그 뒤로는 자유 여행이다
-export const DEPTH = 30;
+// 여정: 지하 10층에서 시작해 한 층씩 올라가고, 11번째부터 지상 여섯 지역을 지난다. 여섯 번째 봉화에서 이야기가 끝나고, 그 뒤로는 자유 여행이다
+export const DEPTH = 10;
 // sky/hor 하늘 위와 지평선, sun 햇빛 색과 세기, dir 해의 방향, hemi 하늘빛/땅빛/세기
 export const REGIONS = [
   { id: 'forest', name: '은빛 숲', time: 0, accent: 0x9fdc6a, torch: 0xff9a4a, fogD: 0.0042, wind: [420, 0.05], ground: 0x4d6a26, ground2: 0x6d7a30, path: 0x7a6242, cliff: 0x6b675c, high: 0x3f5f24, foes: 'gob,gobbom,hound,bat,slime,spider,shaman,worm,berserk,bloat', elite: 'treant,mino' },

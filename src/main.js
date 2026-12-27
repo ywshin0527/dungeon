@@ -20,14 +20,16 @@ const $ = (i) => document.getElementById(i), KEY = 'emberdeep-1', Q = new URLSea
 if (Q.has('touch') || MOBILE) setTouch(true);
 const { makeItem } = items;
 const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* 저장 불가 환경 */ } } };
-const fresh = () => { const w = { ...makeItem(1, 0, 'weapon'), kind: 'sword', name: '낡은 장검', atk: 12 }; return { v: 1, lvl: 1, xp: 0, gold: 60, stones: 3, potions: 3, floor: 1, best: 1, inv: [], eq: { weapon: w, helm: null, armor: { ...makeItem(1, 0, 'armor'), name: '낡은 사슬 갑옷', def: 9, hp: 14 }, ring: null } }; };
+// 지하가 30층이던 때의 저장: 지상에 있었으면 같은 지역으로, 지하 11번째 층부터는 바깥 첫 지역으로 옮긴다. 장비와 레벨은 그대로 둔다
+const depth10 = (s) => { if (s.d10) return s; s.d10 = 1; const m = (f) => (f > 30 ? f - 20 : Math.min(f, DEPTH + 1)); if (s.floor > DEPTH) { for (const k of Object.keys(s.seen ?? {})) if (k[0] === 'z') delete s.seen[k]; } s.floor = m(s.floor); s.best = Math.max(s.floor, m(s.best ?? 1)); return s; };
+const fresh = () => { const w = { ...makeItem(1, 0, 'weapon'), kind: 'sword', name: '낡은 장검', atk: 12 }; return { v: 1, d10: 1, lvl: 1, xp: 0, gold: 60, stones: 3, potions: 3, floor: 1, best: 1, inv: [], eq: { weapon: w, helm: null, armor: { ...makeItem(1, 0, 'armor'), name: '낡은 사슬 갑옷', def: 9, hp: 14 }, ring: null } }; };
 const saved = store.get(KEY), opt = { q: 'auto', vol: 0.7, sens: 1, fps: false, easy: true, ...store.get(KEY + '-opt') };
 // 처음 20종은 바로 써 볼 수 있도록 한 번만 지급 (기존 저장 데이터 포함). 나머지 50종은 던전에서 얻는다
 const withKit = (s) => { if ((s.kit ?? 0) < 3) { s.kit = 3; for (const k of Object.keys(WEAPONS).slice(0, 20)) if (s.eq.weapon?.kind !== k && !s.inv.some((i) => i.kind === k)) s.inv.push({ ...makeItem(s.floor, 0, 'weapon', k), keep: 1 }); } return s; };
-// ?stage=31 처럼 열면 저장하지 않고 그 단계부터 체험한다 (31 = 지상 첫 구역)
+// ?stage=11 처럼 열면 저장하지 않고 그 단계부터 체험한다 (11 = 지상 첫 구역)
 const trial = Math.min(400, Math.max(0, Math.floor(+Q.get('stage')) || 0));
 const trialSave = (f) => { const s = fresh(), up = (slot, k) => Object.assign(makeItem(f, 3, slot, k), { plus: 8 }); return { ...s, lvl: 1 + f * 2, gold: Math.round(500 * 1.28 ** (f - 1)), stones: 60, potions: 5, floor: f, eq: { weapon: up('weapon', 'sword'), helm: up('helm'), armor: up('armor'), ring: up('ring') }, seen: { intro: f > 1 } }; };
-let save = withKit(trial ? trialSave(trial) : saved?.v === 1 ? saved : fresh()), story, hemi, mode = 'load', game, ui, post, renderer, fx, sun;
+let save = withKit(trial ? trialSave(trial) : saved?.v === 1 ? depth10(saved) : fresh()), story, hemi, mode = 'load', game, ui, post, renderer, fx, sun;
 const tick = () => new Promise((r) => setTimeout(r, 30));
 
 // ── 화질: 해상도를 단계적으로 조절해 프레임을 지킨다 ──
@@ -76,7 +78,7 @@ async function playScene(id) { if (!id) return; mode = 'cut'; game.keys = {}; ga
 // 엔딩: 이야기가 끝난 뒤 지금까지의 기록을 보여 주고 자유 여행으로 잇는다
 async function ending() {
   const d = game.d; await playScene('finale'); (save.seen ??= {}).end = 1; persist(); if (game.d !== d) return; mode = 'end'; $('hud').hidden = true; document.exitPointerLock?.(); const n = Object.values(save.bk ?? {}).reduce((a, b) => a + b, 0), k = Object.keys(save.bk ?? {}).length;
-  $('end-s').innerHTML = [['오른 높이', `지하 30층에서 ${label(save.floor)}까지`], ['켠 봉화', '6개 모두'], ['쓰러뜨린 적', `${n.toLocaleString()}마리, ${k}종`], ['기사의 레벨', save.lvl]].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join(''); $('end').hidden = false; audio.play('legend');
+  $('end-s').innerHTML = [['오른 높이', `${label(1)}에서 ${label(save.floor)}까지`], ['켠 봉화', '6개 모두'], ['쓰러뜨린 적', `${n.toLocaleString()}마리, ${k}종`], ['기사의 레벨', save.lvl]].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join(''); $('end').hidden = false; audio.play('legend');
   await new Promise((r) => { $('b-end').onclick = r; }); $('end').hidden = true; $('hud').hidden = false; game.final = false; mode = 'play'; grab(); ui.toast('이제 자유롭게 여행하세요. 빛기둥이 다음 지역으로 이어집니다', '#ffd9a0');
 }
 function arrive() { if (Q.has('dev') && !Q.has('story')) return; const id = arrival(save, game.floor); persist(); return playScene(id); }
