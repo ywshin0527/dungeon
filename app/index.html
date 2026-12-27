@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>잿불의 심연</title>
-<meta name="claude:search" content="잿불의 심연(Emberdeep)은 브라우저에서 바로 하는 3D 던전 액션 RPG입니다. 3인칭 시점으로 기사를 조종해 던전을 탐험하고 해골, 구울, 동굴 거미, 고블린, 지옥 사냥개, 슬라임, 흡혈 박쥐, 미믹, 미노타우로스, 골렘, 가고일 등 몬스터 129종과 보스 10종을 사냥하며 장비를 모아 강화합니다. 장검, 대검, 쌍검, 도끼, 창, 망치, 낫, 지팡이, 활, 건틀릿, 레이피어, 카타나, 철퇴, 미늘창, 채찍, 석궁, 마도서, 차크람, 톱날검, 방패검, 권총, 표창, 닻, 부채 등 70종에 화염, 서리, 번개 등 속성이 붙은 무기 490가지가 있고 종류와 등급마다 기술과 필살기가 다릅니다. 어두운 석조 던전과 횃불이 배경인 소울라이크풍 dungeon hunter 게임으로, PC에서는 키보드와 마우스로, 휴대폰과 태블릿에서는 터치로 플레이합니다.">
+<meta name="claude:search" content="잿불의 심연(Emberdeep)은 브라우저에서 바로 하는 3D 던전 액션 RPG입니다. 지하 30층에서 시작해 숲, 산맥, 바다, 사막, 설원, 구름 섬이 있는 지상으로 올라가는 이야기를 컷신으로 보여 줍니다. 3인칭 시점으로 기사를 조종해 던전을 탐험하고 해골, 구울, 동굴 거미, 고블린, 지옥 사냥개, 슬라임, 흡혈 박쥐, 미믹, 미노타우로스, 골렘, 가고일 등 몬스터 129종과 보스 10종을 사냥하며 장비를 모아 강화합니다. 장검, 대검, 쌍검, 도끼, 창, 망치, 낫, 지팡이, 활, 건틀릿, 레이피어, 카타나, 철퇴, 미늘창, 채찍, 석궁, 마도서, 차크람, 톱날검, 방패검, 권총, 표창, 닻, 부채 등 70종에 화염, 서리, 번개 등 속성이 붙은 무기 490가지가 있고 종류와 등급마다 기술과 필살기가 다릅니다. 어두운 석조 던전과 횃불이 배경인 소울라이크풍 dungeon hunter 게임으로, PC에서는 키보드와 마우스로, 휴대폰과 태블릿에서는 터치로 플레이합니다.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@500;700;900&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" media="print" onload="this.media='all'">
 </head>
@@ -42,7 +42,7 @@
 <div id="title" class="pan">
   <div class="tl">
     <h1>잿불의 심연</h1>
-    <p class="sub">횃불이 꺼지기 전에 군주를 쓰러뜨리고 더 깊이 내려가세요.</p>
+    <p class="sub">지하 30층에서 눈을 뜬 기사. 불씨 요정 루와 함께 숲과 산과 바다가 있는 바깥으로 올라가세요.</p>
     <nav><button id="b-start" disabled>불러오는 중</button><button id="b-new" hidden>처음부터 시작</button></nav>
     <dl id="keys">
       <div><dt>W A S D</dt><dd>이동</dd></div><div><dt>우클릭 끌기</dt><dd>시점 회전</dd></div><div><dt>좌클릭</dt><dd>연속 공격</dd></div><div><dt>우클릭 짧게</dt><dd>강공격</dd></div>
@@ -58,6 +58,7 @@
   <label class="ck"><input id="o-f" type="checkbox">프레임 표시</label>
   <nav><button id="b-res">계속하기</button><button id="b-quit">이 층 다시 시작</button></nav></div></div>
 <div id="dead" class="pan" hidden><div class="box"><h2>쓰러졌습니다</h2><p></p><nav><button id="b-re">다시 도전</button></nav></div></div>
+<div id="cs" hidden><div id="cs-f"></div><i></i><i></i><div class="ln"><b id="cs-w"></b><p id="cs-t"></p></div><button id="cs-x">건너뛰기</button></div>
 <div id="fade"></div>
 <svg width="0" height="0" style="position:absolute"><defs>
 <symbol id="i-gold" viewBox="0 0 24 24"><ellipse cx="12" cy="15" rx="9" ry="5" fill="#8a5a1c"/><ellipse cx="12" cy="12" rx="9" ry="5" fill="#e3a63e"/><ellipse cx="12" cy="11.4" rx="5.6" ry="2.8" fill="#ffd885"/></symbol>

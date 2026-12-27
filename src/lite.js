@@ -46,7 +46,7 @@ export function liteMat(kind, opts, G, T, local) {
         diffuseColor.rgb*=ca*ca*(.55+.95*mv)${kind === 'floor' ? '' : '*mix(.55,1.,smoothstep(0.,1.6,vWPos.y+mv))'};`)
       .replace('#include <normal_fragment_maps>', kind === 'floor' ? 'normal=normalize((viewMatrix*vec4(nb.x*2.-1.,1.,nb.y*2.-1.,0.)).xyz);' : '{ vec2 q=nb.xy*2.-1.; normal=normalize(normal+(viewMatrix*vec4(ax?vec3(0.,q.yx):ay?vec3(q.x,0.,q.y):vec3(q,0.),0.)).xyz); }');
     else {
-      f = f.replace('#include <map_fragment>', `${torch} float pat=floor(vPbr.w+.02),gw=min(1.,(vPbr.w-pat)/.9); vec3 wa=abs(vWNrm); vec3 bp=vBind*${kind === 'char' ? '.9' : '.6'}; vec2 gn=texture2D(uGrunge,bp.xy+bp.zz*vec2(.71,.37)).rg;
+      f = f.replace('#include <map_fragment>', `${torch} float pat=floor(vPbr.w+.02),gw=min(1.,(vPbr.w-pat)/.9); vec3 wa=abs(vWNrm); vec3 bp=vBind*${kind === 'char' ? '.9' : '.6'}; vec2 gn=texture2D(uGrunge,wa.y>.7?bp.xz:bp.xy+bp.zz*vec2(.71,.37)).rg;
         diffuseColor.rgb*=mix(1.,.52+gn.r,gw)*mix(1.,.8+.4*gn.g,gw); float rgh=clamp(vPbr.x+(gn.r-.5)*.4*gw,.14,1.),mtl=vPbr.y*mix(1.,smoothstep(.2,.45,gn.r),gw*.5); float dn=gn.r*.7+gn.g*.3; if(uDis>0.&&dn<uDis*1.05) discard;`)
         .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance+=${kind === 'cloth' ? 'vec3(0.)' : (kind === 'char' ? '(uHue*vColor.rgb)' : 'vColor.rgb') + '*vPbr.z+uGlow*vPbr.z'};
           float rim=1.-saturate(dot(normal,normalize(vViewPosition))); rim*=rim*rim; totalEmissiveRadiance+=rim*(gTorch*${kind === 'prop' ? '.12' : '.75'}+vec3(.02,.028,.05))*(diffuseColor.rgb*2.+.12)+vec3(1.,.3,.12)*uHit*(.1+1.3*rim); if(uDis>0.) totalEmissiveRadiance+=vec3(3.2,.9,.18)*(1.-smoothstep(0.,.07,dn-uDis*1.05));`);

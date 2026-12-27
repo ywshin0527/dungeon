@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { rng, clamp } from './util.js';
+import { isOut, outTheme } from './journey.js';
+import { buildOutside } from './outside.js';
 import { Builder, P, mat, box, ball, cyl, cone, torus, lathe, limb } from './geo.js';
 
 export const TILE = 2, N = 50, WORLD = N * TILE, WALL_H = 6.4;
@@ -68,9 +70,9 @@ function layout(seed) {
 }
 
 // ── 건설 ─────────────────────────────────────────────
-export function buildDungeon(floor, mats) {
+export function buildDungeon(floor, mats, uH) {
   const L = layout(floor * 31 + 5), { grid, rid, rooms, r } = L;
-  const theme = THEMES[(floor - 1) % THEMES.length];
+  const theme = isOut(floor) ? outTheme(floor) : THEMES[(floor - 1) % THEMES.length];
   const solid = (x, y) => x < 0 || y < 0 || x >= N || y >= N || grid[y * N + x] === 0;
   const group = new THREE.Group();
   const chunks = new Map(), colliders = [], lights = [], flames = [], shafts = [], interact = [];
@@ -85,6 +87,11 @@ export function buildDungeon(floor, mats) {
   const flame = (x, y, z, s, c = torchCol) => flames.push({ x, y, z, s, c });
   const light = (x, z, c, i, rad, h = 1) => lights.push({ x, z, c, i, r: rad, h });
 
+  const spots = [], bossDoor = [];
+  if (theme.out) {
+    const ctx = { ...L, theme, mats, group, put, col, free, flame, light, N, TILE, solid, interact, spots, bossDoor, brazier, anvilParts, fountainParts, pillarParts, B, uH }, o = buildOutside(ctx);
+    return finish({ beacon: ctx.beacon, ...o }, true);
+  }
   // 바닥과 천장
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (!solid(x, y)) {
     const wx = (x + 0.5) * TILE, wz = (y + 0.5) * TILE;
@@ -93,7 +100,6 @@ export function buildDungeon(floor, mats) {
   }
   // 벽: 같은 방향으로 이어진 면을 묶어 처리
   const dirs = [[0, -1, 0], [0, 1, Math.PI], [-1, 0, Math.PI / 2], [1, 0, -Math.PI / 2]];
-  const spots = []; // 벽 앞 빈자리
   for (const [dx, dy, ry] of dirs) {
     const horiz = dy !== 0;
     for (let a = 0; a < N; a++) for (let b = 0; b < N; b++) {
@@ -130,7 +136,6 @@ export function buildDungeon(floor, mats) {
     }
   }
   // 방 출입구 아치
-  const bossDoor = [];
   for (const o of rooms) for (const [dx, dy] of dirs) {
     const horiz = dy !== 0, len = horiz ? o.w : o.h; let run = 0;
     for (let k = 0; k <= len; k++) {
@@ -206,19 +211,22 @@ export function buildDungeon(floor, mats) {
     put('prop', x, 0, z, 0, l); col(x, z, 0.55); flame(x, 1.02, z, 1.15); light(x, z, torchCol, 1.25, 12, 0.8);
   }
 
-  for (const [k, b] of chunks) {
-    const kind = k.split('|')[0], m = new THREE.Mesh(b.build(), mats[kind]);
-    m.castShadow = kind === 'prop' || kind === 'stone'; m.receiveShadow = true; m.matrixAutoUpdate = false; group.add(m);
+  return finish({});
+  function finish(extra, bright = false) {
+    for (const [k, b] of chunks) {
+      const kind = k.split('|')[0], m = new THREE.Mesh(b.build(), mats[kind]);
+      m.castShadow = kind === 'prop' || kind === 'stone'; m.receiveShadow = true; m.matrixAutoUpdate = false; group.add(m);
+    }
+    const bake = bakeLight(grid, lights, solid, bright);
+    return { ...L, theme, group, colliders, interact, flames, shafts, bossDoor, solid, ...bake, spots, ...extra,
+      dispose() { group.traverse((o) => { o.geometry?.dispose(); if (o.material?.isShaderMaterial) o.material.dispose(); }); bake.lm.dispose(); bake.ld.dispose(); } };
   }
-  const bake = bakeLight(grid, lights, solid);
-  return { ...L, theme, group, colliders, interact, flames, shafts, bossDoor, solid, ...bake, spots,
-    dispose() { group.traverse((o) => o.geometry?.dispose()); bake.lm.dispose(); bake.ld.dispose(); } };
 }
 
 // 횃불 → 탑다운 라이트맵. 격자 광선으로 벽 너머 빛샘을 막는다.
-function bakeLight(grid, lights, solid) {
+function bakeLight(grid, lights, solid, bright) {
   const S = N * 4, cell = WORLD / S, col = new Float32Array(S * S * 4), dir = new Float32Array(S * S * 4), wsum = new Float32Array(S * S);
-  const open = new Uint8Array(S * S); for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) open[y * S + x] = solid(x >> 2, y >> 2) ? 0 : 1;
+  const open = new Uint8Array(S * S); for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) open[y * S + x] = !bright && solid(x >> 2, y >> 2) ? 0 : 1;
   for (const l of lights) {
     const x0 = Math.max(0, Math.floor((l.x - l.r) / cell)), x1 = Math.min(S - 1, Math.ceil((l.x + l.r) / cell)), y0 = Math.max(0, Math.floor((l.z - l.r) / cell)), y1 = Math.min(S - 1, Math.ceil((l.z + l.r) / cell));
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {

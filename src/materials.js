@@ -8,7 +8,7 @@ export const G = {
   uLM: { value: blank }, uLD: { value: blank }, uWorld: { value: 100 }, uTime: { value: 0 },
   uFogC: { value: new THREE.Color(0x0b0d14) }, uFogD: { value: 0.034 }, uGrunge: { value: null },
 };
-export const ENV = { map: null };
+export const ENV = { map: null, in: null, out: null };
 export const T = {}; // floor/wall/stone 텍스처 유니폼
 
 const PARS = /* glsl */`
@@ -115,12 +115,13 @@ export function initMaterials(tex) {
 }
 
 // 금속 반사에 쓰는 작은 환경맵
-export function makeEnv(renderer) {
+export function makeEnv(renderer, out) {
   const s = new THREE.Scene();
   const add = (c, i, p, sc) => {
     const m = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(i), side: THREE.DoubleSide }));
     m.position.set(...p); m.scale.set(...sc); s.add(m);
   };
+  if (out) { add(0x8fb4e0, 0.85, [0, 0, 0], [40, 24, 40]); add(0xffffff, 1.2, [0, 11.8, 0], [30, 0.1, 30]); add(0xfff0d0, 26, [9, 9, 6], [3.4, 3.4, 3.4]); add(0x5a5038, 0.8, [0, -7, 0], [39, 0.1, 39]); const q = new THREE.PMREMGenerator(renderer), rt = q.fromScene(s, 0.03); q.dispose(); return rt.texture; }
   add(0x1b2030, 1, [0, 0, 0], [20, 12, 20]);
   add(0x5f7fc0, 3.2, [0, 5.8, 0], [7, 0.1, 7]);
   for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283 + 0.3; add(0xff8a3a, 9, [Math.cos(a) * 8.5, 1.5, Math.sin(a) * 8.5], [1.1, 2.2, 1.1]); }

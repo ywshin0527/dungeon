@@ -1,4 +1,4 @@
-// 층마다 다른 군주 10종. 10층을 넘기면 다시 돌아오되 다음 군주의 능력 하나를 더 가진다
+// 층마다 다른 군주 10종. 열 층을 오르면 다시 돌아오되 다음 군주의 능력 하나를 더 가진다
 import * as THREE from 'three';
 import { mat, P } from './geo.js';
 import { knight } from './models.js';
